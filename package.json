@@ -1,0 +1,23 @@
+{
+  "name": "triage",
+  "version": "1.0.0",
+  "description": "A single-file task list that computes urgency from deadlines, estimates and capacity instead of asking you to type a priority.",
+  "main": "index.html",
+  "scripts": {
+    "test": "node test/triage.test.js"
+  },
+  "keywords": [
+    "todo",
+    "task-management",
+    "productivity",
+    "gtd",
+    "single-file",
+    "no-build",
+    "localstorage"
+  ],
+  "license": "MIT",
+  "private": false,
+  "devDependencies": {
+    "jsdom": "^26.0.0"
+  }
+}

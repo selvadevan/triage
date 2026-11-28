@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Spline+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F2F4F7;
+  --surface:#FFFFFF;
+  --surface2:#F8FAFB;
+  --ink:#16222E;
+  --ink2:#49596A;
+  --ink3:#7C8B99;
+  --line:#DCE3E9;
+  --line2:#C3CFD9;
+  --plow:#43748F;
+  --pmid:#AC7F32;
+  --phigh:#A63D2B;
+  --ok:#3A7257;
+  --focus:#1F6FEB;
+  --shadow:0 1px 2px rgba(22,34,46,.05);
+  --sans:"Spline Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --serif:"Newsreader",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0E151B;
+    --surface:#161F27;
+    --surface2:#1B2630;
+    --ink:#E6ECF1;
+    --ink2:#A6B5C1;
+    --ink3:#75858F;
+    --line:#26323D;
+    --line2:#364350;
+    --plow:#6FA3BD;
+    --pmid:#D4A257;
+    --phigh:#DE7059;
+    --ok:#6AA586;
+    --focus:#5B9BFF;
+    --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:15px;
+  line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:2px}
+.wrap{max-width:1020px;margin:0 auto;padding:22px 20px 80px}
+
+/* ---------- ledger header ---------- */
+.ledger{
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;
+  padding-bottom:12px;margin-bottom:18px;
+  border-bottom:1px solid var(--line2);
+}
+.ledger-date{font-family:var(--serif);font-size:19px;font-weight:500;letter-spacing:-.01em}
+.ledger-item{font-size:12.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.ledger-item b{font-weight:600;color:var(--ink)}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px;background:var(--ink3)}
+.dot.on{background:var(--ok)}
+.ledger-sp{flex:1 1 auto}
+.icon-btn{
+  background:none;border:1px solid var(--line2);border-radius:5px;
+  padding:3px 9px;font-size:12.5px;color:var(--ink2);
+}
+.icon-btn:hover{color:var(--ink);border-color:var(--ink3)}
+label.icon-btn{display:inline-block;line-height:1.45}
+
+/* ---------- capacity ---------- */
+.cap{margin:-4px 0 18px}
+.cap-line{font-size:12.5px;color:var(--ink2);font-variant-numeric:tabular-nums;margin-bottom:5px}
+.cap-line b{color:var(--ink);font-weight:600}
+.cap-bar{position:relative;height:5px;background:var(--line);border-radius:3px;overflow:visible}
+.cap-fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--plow)}
+.cap-fill.over{background:var(--phigh)}
+.cap-tick{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--ink2)}
+
+/* ---------- hero ---------- */
+.hero{
+  background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--plow);
+  border-radius:3px;padding:18px 20px 16px;margin-bottom:10px;box-shadow:var(--shadow);
+}
+.hero.pl-mid{border-left-color:var(--pmid)}
+.hero.pl-high{border-left-color:var(--phigh)}
+.hero-kicker{font-size:12px;color:var(--ink3);margin-bottom:9px;letter-spacing:.01em}
+.hero-title{
+  font-family:var(--serif);font-size:27px;line-height:1.22;font-weight:500;
+  letter-spacing:-.012em;margin:0 0 9px;max-width:30ch;
+}
+.hero-done{font-size:13.5px;color:var(--ink2);margin:-4px 0 10px;max-width:60ch}
+.hero-meta{display:flex;flex-wrap:wrap;gap:5px 7px;margin-bottom:13px}
+.hero-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hero-score{
+  float:right;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;
+  line-height:1;color:var(--plow);margin:2px 0 0 14px;
+}
+.hero-score.pt-mid{color:var(--pmid)}
+.hero-score.pt-high{color:var(--phigh)}
+.hero-empty{font-family:var(--serif);font-size:20px;color:var(--ink2);margin:0}
+
+/* ---------- chips ---------- */
+.chip{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:12px;padding:2px 8px;border-radius:11px;
+  background:var(--surface2);border:1px solid var(--line);color:var(--ink2);
+  white-space:nowrap;
+}
+.chip.thread{border-color:var(--line2);color:var(--ink);font-weight:500}
+.chip.deep{color:var(--ink);border-color:var(--line2)}
+.chip.sig{border-color:currentColor}
+.chip.low{color:var(--plow)}
+.chip.mid{color:var(--pmid)}
+.chip.high{color:var(--phigh)}
+.chip.lev{color:var(--ok);border-color:currentColor}
+
+/* ---------- buttons ---------- */
+.btn{
+  border:1px solid var(--line2);background:var(--surface);border-radius:5px;
+  padding:5px 12px;font-size:13px;font-weight:500;color:var(--ink);
+}
+.btn:hover{border-color:var(--ink3)}
+.btn-primary{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.btn-primary:hover{opacity:.88}
+.btn-quiet{border-color:transparent;background:none;color:var(--ink2);padding:5px 8px}
+.btn-quiet:hover{color:var(--ink);background:var(--surface2)}
+.btn-sm{padding:3px 8px;font-size:12px}
+
+/* ---------- compose ---------- */
+.compose{margin:20px 0 6px}
+.compose-bar{display:flex;gap:8px;align-items:stretch}
+.compose-in{
+  flex:1 1 auto;min-width:0;background:var(--surface);
+  border:1px solid var(--line2);border-radius:5px;padding:9px 12px;
+}
+.compose-in::placeholder{color:var(--ink3)}
+.compose-hint{font-size:11.5px;color:var(--ink3);margin-top:6px;line-height:1.7}
+.compose-hint code{
+  font-family:var(--sans);font-weight:600;color:var(--ink2);
+  background:var(--surface2);border:1px solid var(--line);border-radius:3px;padding:0 4px;
+}
+.compose-preview{font-size:12px;color:var(--ink2);margin-top:7px;display:flex;flex-wrap:wrap;gap:5px}
+
+/* ---------- tabs ---------- */
+.tabs{display:flex;flex-wrap:wrap;gap:2px;margin:22px 0 0;border-bottom:1px solid var(--line2)}
+.tab{
+  background:none;border:0;border-bottom:2px solid transparent;
+  padding:7px 11px;font-size:13.5px;color:var(--ink2);margin-bottom:-1px;
+}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+.tab-n{font-size:11.5px;color:var(--ink3);font-variant-numeric:tabular-nums;margin-left:4px}
+.filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:13px 0 4px}
+.filters-label{font-size:12px;color:var(--ink3);margin-right:2px}
+.fchip{
+  border:1px solid var(--line);background:var(--surface);border-radius:11px;
+  padding:2px 10px;font-size:12px;color:var(--ink2);
+}
+.fchip.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+
+/* ---------- rows ---------- */
+.rows{margin-top:10px}
+.sec-h{
+  font-family:var(--serif);font-size:16px;font-weight:600;
+  margin:22px 0 7px;color:var(--ink);
+}
+.sec-h .sec-sub{font-family:var(--sans);font-size:12px;font-weight:400;color:var(--ink3);margin-left:7px}
+.row{
+  display:flex;align-items:flex-start;gap:11px;
+  background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--plow);
+  border-radius:3px;padding:9px 12px;margin-bottom:4px;
+}
+.row.pl-mid{border-left-color:var(--pmid)}
+.row.pl-high{border-left-color:var(--phigh)}
+.row.pl-none{border-left-color:var(--line2)}
+.row.is-done{opacity:.52}
+.row-check{
+  flex:0 0 auto;width:16px;height:16px;margin-top:3px;border-radius:3px;
+  border:1.5px solid var(--line2);background:none;padding:0;
+}
+.row-check:hover{border-color:var(--ok)}
+.row-check.on{background:var(--ok);border-color:var(--ok)}
+.row-main{flex:1 1 auto;min-width:0}
+.row-title{font-size:14.5px;line-height:1.35;color:var(--ink);word-wrap:break-word}
+.row.is-done .row-title{text-decoration:line-through}
+.row-done-crit{font-size:12.5px;color:var(--ink3);margin-top:2px}
+.row-meta{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:6px}
+.row-why{
+  font-size:11.5px;color:var(--ink2);margin-top:7px;padding-top:7px;
+  border-top:1px dashed var(--line);line-height:1.65;
+}
+.row-right{flex:0 0 auto;display:flex;align-items:center;gap:7px;margin-top:1px}
+.row-score{
+  font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;
+  color:var(--plow);min-width:2.1em;text-align:right;
+}
+.row-score.pt-mid{color:var(--pmid)}
+.row-score.pt-high{color:var(--phigh)}
+.row-score.pt-none{color:var(--ink3);font-weight:500}
+.row-acts{display:flex;gap:1px}
+.empty{color:var(--ink3);font-size:13.5px;padding:14px 2px;font-style:italic}
+
+/* ---------- threads ---------- */
+.th-row{
+  background:var(--surface);border:1px solid var(--line);border-radius:3px;
+  padding:12px 14px;margin-bottom:5px;
+}
+.th-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.th-name{font-family:var(--serif);font-size:17px;font-weight:600}
+.th-stat{font-size:12.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.th-sp{flex:1 1 auto}
+.th-warn{font-size:12.5px;color:var(--pmid);font-weight:500}
+.th-bar{height:4px;background:var(--line);border-radius:2px;margin-top:9px;overflow:hidden}
+.th-bar-f{height:100%;background:var(--ink3)}
+.th-edit{margin-top:11px;padding-top:11px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:9px;align-items:flex-end}
+.fld{display:flex;flex-direction:column;gap:3px}
+.fld label{font-size:11.5px;color:var(--ink3)}
+.fld input,.fld select{
+  background:var(--surface2);border:1px solid var(--line2);border-radius:4px;
+  padding:5px 7px;font-size:13px;min-width:90px;
+}
+.fld input[type=text]{min-width:150px}
+
+/* ---------- review ---------- */
+.rev-grid{display:grid;gap:11px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:12px}
+.rev-card{background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:14px 15px}
+.rev-h{font-size:13px;font-weight:600;margin:0 0 9px;color:var(--ink)}
+.rev-list{margin:0;padding:0;list-style:none;font-size:13px;color:var(--ink2)}
+.rev-list li{padding:4px 0;border-bottom:1px solid var(--line);line-height:1.4}
+.rev-list li:last-child{border-bottom:0}
+.rev-none{font-size:13px;color:var(--ink3);font-style:italic}
+.rev-big{font-size:25px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+
+/* ---------- editor sheet ---------- */
+.sheet-bg{
+  position:fixed;inset:0;background:rgba(14,21,27,.42);
+  display:flex;align-items:flex-start;justify-content:center;padding:28px 16px;
+  overflow:auto;z-index:50;
+}
+.sheet{
+  background:var(--surface);border:1px solid var(--line2);border-radius:5px;
+  padding:19px 20px;width:100%;max-width:520px;
+}
+.sheet h3{font-family:var(--serif);font-size:19px;font-weight:600;margin:0 0 15px}
+.sheet-grid{display:flex;flex-wrap:wrap;gap:11px}
+.sheet-foot{display:flex;gap:8px;align-items:center;margin-top:18px}
+.sheet-foot .th-sp{flex:1 1 auto}
+.w100{width:100%}
+.w100 input,.w100 textarea{width:100%}
+.sheet textarea{
+  background:var(--surface2);border:1px solid var(--line2);border-radius:4px;
+  padding:7px 9px;font-size:13.5px;resize:vertical;min-height:52px;
+}
+
+/* ---------- banner ---------- */
+.banner{
+  border:1px solid var(--pmid);border-left-width:3px;background:var(--surface);
+  border-radius:3px;padding:10px 13px;font-size:13px;color:var(--ink2);margin-bottom:16px;
+}
+.banner b{color:var(--ink)}
+
+@media (max-width:620px){
+  .wrap{padding:16px 13px 70px}
+  .hero-title{font-size:23px}
+  .hero-score{font-size:22px}
+  .row-why{font-size:11.5px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .hero,.row{transition:border-color .18s ease}
+  .promote{animation:promote .32s ease both}
+  @keyframes promote{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="banner-slot"></div>
+
+  <header class="ledger">
+    <div class="ledger-date" id="led-date">—</div>
+    <div class="ledger-item" id="led-market"></div>
+    <div class="ledger-item" id="led-open"></div>
+    <div class="ledger-sp"></div>
+    <button class="icon-btn" id="btn-export">Export</button>
+    <label class="icon-btn" for="file-import">Import</label>
+    <input id="file-import" type="file" accept="application/json,.json" hidden>
+    <button class="icon-btn" id="btn-settings">Settings</button>
+  </header>
+
+  <section class="cap" id="cap"></section>
+
+  <section id="hero-slot"></section>
+
+  <section class="compose">
+    <div class="compose-bar">
+      <input class="compose-in" id="q" type="text" autocomplete="off" spellcheck="false"
+             placeholder="Add a task — press / to jump here">
+      <button class="btn btn-primary" id="q-add">Add</button>
+      <button class="btn" id="q-full">Fields</button>
+    </div>
+    <div class="compose-preview" id="q-prev"></div>
+    <div class="compose-hint">
+      <code>#thread</code> <code>~2h</code> <code>^dec5</code> or <code>^+5d</code>
+      <code>!</code> important <code>!!</code> critical <code>*</code> unblocks other work
+      <code>@travel</code> <code>?waiting on Rao</code> <code>=soft</code> deadline
+    </div>
+  </section>
+
+  <nav class="tabs" id="tabs"></nav>
+  <div class="filters" id="filters"></div>
+  <main class="rows" id="main"></main>
+</div>
+
+<div id="sheet-slot"></div>
+
+<script>
+"use strict";
+
+/* ====================== state ====================== */
+var S = {
+  tasks: [], threads: [], settings: { deepHoursPerDay: 3, usableHoursPerWeek: 30 },
+  view: "today", ctx: "all", depthF: "all",
+  db: null, mode: "loading", expanded: {}, editing: null, editThread: null,
+  showSettings: false
+};
+
+var CONTEXTS = [
+  { id: "anywhere",  label: "Anywhere" },
+  { id: "travel",    label: "Travel-friendly" },
+  { id: "bigscreen", label: "Big screen" },
+  { id: "campus",    label: "Campus" },
+  { id: "market",    label: "Market hours" }
+];
+var DEPTHS = [
+  { id: "deep",   label: "Deep" },
+  { id: "medium", label: "Medium" },
+  { id: "admin",  label: "Admin" }
+];
+var BUCKETS = [15, 30, 45, 60, 120, 180, 240];
+
+/* ====================== utils ====================== */
+function el(tag, cls, text) {
+  var n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = String(text);
+  return n;
+}
+function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+function uid() {
+  return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+function todayStr(d) {
+  var x = d || new Date();
+  return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+}
+function parseYMD(s) {
+  if (!s || typeof s !== "string") return null;
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s.trim());
+  if (!m) return null;
+  var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return isNaN(d.getTime()) ? null : d;
+}
+function dayDiff(a, b) {
+  if (!a || !b) return null;
+  var ms = new Date(a.getFullYear(), a.getMonth(), a.getDate()) - new Date(b.getFullYear(), b.getMonth(), b.getDate());
+  return Math.round(ms / 86400000);
+}
+function daysUntil(ymd) {
+  var d = parseYMD(ymd);
+  return d ? dayDiff(d, new Date()) : null;
+}
+function daysSince(iso) {
+  if (!iso) return null;
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return null;
+  return dayDiff(new Date(), d);
+}
+function fmtHours(h) {
+  if (h == null) return "—";
+  if (h < 1) return Math.round(h * 60) + "m";
+  var r = Math.round(h * 10) / 10;
+  return (r % 1 === 0 ? r.toFixed(0) : r.toFixed(1)) + "h";
+}
+function fmtMins(m) {
+  if (m == null) return "—";
+  if (m < 60) return m + "m";
+  var h = m / 60;
+  return (h % 1 === 0 ? h.toFixed(0) : h.toFixed(1)) + "h";
+}
+function fmtDue(ymd) {
+  var n = daysUntil(ymd);
+  if (n == null) return "";
+  if (n < 0) return Math.abs(n) + "d overdue";
+  if (n === 0) return "due today";
+  if (n === 1) return "due tomorrow";
+  if (n <= 14) return "due in " + n + "d";
+  var d = parseYMD(ymd);
+  return "due " + d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+function band(score, hasDeadline) {
+  if (score >= 62) return "high";
+  if (score >= 34) return "mid";
+  if (!hasDeadline && score < 20) return "none";
+  return "low";
+}
+function marketOpen(now) {
+  var d = now || new Date();
+  var day = d.getDay();
+  if (day === 0 || day === 6) return false;
+  var mins = d.getHours() * 60 + d.getMinutes();
+  return mins >= 9 * 60 + 15 && mins <= 15 * 60 + 30;
+}
+
+/* ====================== threads ====================== */
+function threadById(id) {
+  for (var i = 0; i < S.threads.length; i++) if (S.threads[i].id === id) return S.threads[i];
+  return null;
+}
+function threadName(id) {
+  var t = threadById(id);
+  return t ? t.name : "Unfiled";
+}
+function activeThreads() {
+  return S.threads.filter(function (t) { return !t.archived; });
+}
+function threadLastTouched(id) {
+  var best = null;
+  for (var i = 0; i < S.tasks.length; i++) {
+    var t = S.tasks[i];
+    if (t.thread !== id) continue;
+    var stamps = [t.touchedAt, t.completedAt, t.createdAt];
+    for (var j = 0; j < stamps.length; j++) {
+      if (!stamps[j]) continue;
+      var d = new Date(stamps[j]);
+      if (!isNaN(d.getTime()) && (!best || d > best)) best = d;
+    }
+  }
+  return best;
+}
+
+/* effective field: task value, else thread default */
+function eff(task, key) {
+  if (task[key] != null && task[key] !== "") return task[key];
+  var th = threadById(task.thread);
+  if (!th) return key === "depth" ? "medium" : "anywhere";
+  if (key === "depth") return th.defDepth || "medium";
+  if (key === "context") return th.defContext || "anywhere";
+  return null;
+}
+
+/* ====================== scoring ====================== */
+function score(task) {
+  var parts = [];
+  var est = Number(task.estMins) > 0 ? Number(task.estMins) : 45;
+  var estH = est / 60;
+  var perDay = Number(S.settings.deepHoursPerDay) > 0 ? Number(S.settings.deepHoursPerDay) : 3;
+  var workDays = estH / perDay;
+  var du = daysUntil(task.due);
+  var hardness = task.hardness || (task.due ? "soft" : "none");
+  var hf = hardness === "hard" ? 1 : hardness === "soft" ? 0.62 : 0.3;
+
+  var timeP = 0, overdue = 0, slack = null;
+  if (du != null) {
+    if (du < 0) {
+      timeP = 58 * hf;
+      overdue = Math.min(12, 4 + 2 * Math.abs(du));
+      slack = du - workDays;
+      parts.push({ k: "overdue by " + Math.abs(du) + "d", v: Math.round(timeP + overdue) });
+    } else {
+      slack = du - workDays;
+      var p01 = slack <= 0 ? 1 : 1 / (1 + slack / 3);
+      timeP = 58 * p01 * hf;
+      parts.push({
+        k: "slack " + (slack <= 0 ? "none" : fmtHours(slack * perDay) + " of work-time") +
+           " (" + hardness + " deadline)",
+        v: Math.round(timeP)
+      });
+    }
+  }
+
+  var imp = Math.min(3, Math.max(1, Number(task.importance) || 1));
+  var impS = ((imp - 1) / 2) * 16;
+  if (impS > 0) parts.push({ k: imp === 3 ? "critical" : "important", v: Math.round(impS) });
+
+  var th = threadById(task.thread);
+  var w = th ? Math.min(3, Math.max(1, Number(th.weight) || 1)) : 1;
+  var thS = ((w - 1) / 2) * 8;
+  if (thS > 0) parts.push({ k: threadName(task.thread) + " is a weighted thread", v: Math.round(thS) });
+
+  var levS = task.leverage ? 12 : 0;
+  if (levS) parts.push({ k: "unblocks other work", v: levS });
+
+  var staleS = 0;
+  var lt = threadLastTouched(task.thread);
+  var ltd = lt ? dayDiff(new Date(), lt) : null;
+  if (ltd != null && ltd >= 7) {
+    staleS = Math.min(10, Math.floor(ltd / 7) * 2.5);
+    parts.push({ k: threadName(task.thread) + " untouched " + ltd + "d", v: Math.round(staleS) });
+  }
+
+  var qwS = (est <= 15 && imp >= 2) ? 4 : 0;
+  if (qwS) parts.push({ k: "clears in 15m", v: qwS });
+
+  var total = timeP + overdue + impS + thS + levS + staleS + qwS;
+  total = Math.max(0, Math.min(100, Math.round(total)));
+  return { total: total, parts: parts, slack: slack, workDays: workDays, hasDue: du != null };
+}
+
+/* ====================== selectors ====================== */
+function isOpen(t) { return t.status !== "done" && t.status !== "parked"; }
+function isBlocked(t) { return !!(t.blockedBy && String(t.blockedBy).trim()); }
+
+function ctxMatch(t) {
+  if (S.ctx === "all") return true;
+  var c = eff(t, "context") || "anywhere";
+  if (S.ctx === "travel") return c === "travel" || c === "anywhere";
+  return c === S.ctx;
+}
+function depthMatch(t) {
+  if (S.depthF === "all") return true;
+  return eff(t, "depth") === S.depthF;
+}
+
+function actionable() {
+  return S.tasks.filter(function (t) { return isOpen(t) && !isBlocked(t); });
+}
+function scored(list) {
+  return list.map(function (t) { return { t: t, s: score(t) }; })
+             .sort(function (a, b) { return b.s.total - a.s.total; });
+}
+
+function todayPlan() {
+  var pool = scored(actionable().filter(function (t) {
+    if (!ctxMatch(t)) return false;
+    var c = eff(t, "context");
+    if (c === "market" && S.ctx === "all" && !marketOpen()) return false;
+    return true;
+  }));
+  var deep = [], med = [], admin = [];
+  pool.forEach(function (r) {
+    var d = eff(r.t, "depth");
+    if (d === "deep") deep.push(r);
+    else if (d === "admin") admin.push(r);
+    else med.push(r);
+  });
+  var lead = deep[0] || med[0] || admin[0] || null;
+  var next = [];
+  var seen = lead ? [lead.t.id] : [];
+  function take(arr, n) {
+    for (var i = 0; i < arr.length && n > 0; i++) {
+      if (seen.indexOf(arr[i].t.id) >= 0) continue;
+      next.push(arr[i]); seen.push(arr[i].t.id); n--;
+    }
+  }
+  take(med, 2);
+  if (next.length < 2) take(deep, 2 - next.length);
+  var batch = admin.filter(function (r) { return seen.indexOf(r.t.id) < 0; }).slice(0, 6);
+  return { lead: lead, next: next, batch: batch };
+}
+
+function capacity() {
+  var committed = 0, count = 0;
+  actionable().forEach(function (t) {
+    var du = daysUntil(t.due);
+    if (du != null && du <= 7) {
+      committed += (Number(t.estMins) > 0 ? Number(t.estMins) : 45) / 60;
+      count++;
+    }
+  });
+  var cap = Number(S.settings.usableHoursPerWeek) > 0 ? Number(S.settings.usableHoursPerWeek) : 30;
+  return { committed: committed, cap: cap, count: count, over: committed - cap };
+}
+
+/* ====================== quick-add parser ====================== */
+var MONTHS = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+var WEEKDAYS = ["sun","mon","tue","wed","thu","fri","sat"];
+
+function parseDateToken(raw) {
+  var s = String(raw).toLowerCase().trim();
+  if (!s) return null;
+  var now = new Date();
+  if (s === "today") return todayStr(now);
+  if (s === "tom" || s === "tomorrow") { var t = new Date(now); t.setDate(t.getDate() + 1); return todayStr(t); }
+  var rel = /^\+(\d+)\s*([dwm]?)$/.exec(s);
+  if (rel) {
+    var n = Number(rel[1]), u = rel[2] || "d", d = new Date(now);
+    if (u === "d") d.setDate(d.getDate() + n);
+    else if (u === "w") d.setDate(d.getDate() + n * 7);
+    else d.setMonth(d.getMonth() + n);
+    return todayStr(d);
+  }
+  if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) {
+    var p = s.split("-");
+    return p[0] + "-" + String(p[1]).padStart(2, "0") + "-" + String(p[2]).padStart(2, "0");
+  }
+  var md = /^([a-z]{3,})\.?\s*(\d{1,2})$/.exec(s) || /^(\d{1,2})\s*([a-z]{3,})$/.exec(s);
+  if (md) {
+    var mon = isNaN(Number(md[1])) ? md[1] : md[2];
+    var day = isNaN(Number(md[1])) ? Number(md[2]) : Number(md[1]);
+    var mi = MONTHS.indexOf(String(mon).slice(0, 3));
+    if (mi >= 0 && day >= 1 && day <= 31) {
+      var y = now.getFullYear();
+      var cand = new Date(y, mi, day);
+      if (dayDiff(cand, now) < -180) cand = new Date(y + 1, mi, day);
+      return todayStr(cand);
+    }
+  }
+  var wi = WEEKDAYS.indexOf(s.slice(0, 3));
+  if (wi >= 0) {
+    var d2 = new Date(now), add = (wi - d2.getDay() + 7) % 7;
+    d2.setDate(d2.getDate() + (add === 0 ? 7 : add));
+    return todayStr(d2);
+  }
+  return null;
+}
+function parseEstToken(raw) {
+  var s = String(raw).toLowerCase().replace(/\s+/g, "");
+  var m = /^(\d+(?:\.\d+)?)(m|min|mins|h|hr|hrs)?$/.exec(s);
+  if (!m) return null;
+  var n = Number(m[1]), u = m[2] || "m";
+  var mins = (u[0] === "h") ? Math.round(n * 60) : Math.round(n);
+  if (!(mins > 0) || mins > 2880) return null;
+  return mins;
+}
+function parseQuick(input) {
+  var out = { title: "", thread: null, estMins: null, due: null, importance: 1,
+              leverage: false, context: null, blockedBy: null, hardness: null, depth: null };
+  var words = String(input).split(/\s+/);
+  var keep = [];
+  for (var i = 0; i < words.length; i++) {
+    var w = words[i];
+    if (!w) continue;
+    var c = w[0], rest = w.slice(1);
+    if (c === "#" && rest) {
+      var q = rest.toLowerCase().replace(/[-_]/g, "");
+      var hit = null, list = activeThreads();
+      for (var j = 0; j < list.length; j++) {
+        var nm = list[j].name.toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (nm.indexOf(q) === 0 || (list[j].slug || "").indexOf(q) === 0) { hit = list[j]; break; }
+      }
+      if (!hit) for (var k = 0; k < list.length; k++) {
+        if (list[k].name.toLowerCase().replace(/[^a-z0-9]/g, "").indexOf(q) >= 0) { hit = list[k]; break; }
+      }
+      if (hit) { out.thread = hit.id; continue; }
+      keep.push(w); continue;
+    }
+    if (c === "~" && rest) { var e = parseEstToken(rest); if (e) { out.estMins = e; continue; } keep.push(w); continue; }
+    if (c === "^" && rest) { var d = parseDateToken(rest); if (d) { out.due = d; continue; } keep.push(w); continue; }
+    if (c === "@" && rest) {
+      var cx = rest.toLowerCase();
+      var found = CONTEXTS.filter(function (x) { return x.id.indexOf(cx) === 0; })[0];
+      if (found) { out.context = found.id; continue; }
+      keep.push(w); continue;
+    }
+    if (c === "=" && rest) {
+      var h = rest.toLowerCase();
+      if ("hard".indexOf(h) === 0) { out.hardness = "hard"; continue; }
+      if ("soft".indexOf(h) === 0) { out.hardness = "soft"; continue; }
+      if ("none".indexOf(h) === 0) { out.hardness = "none"; continue; }
+      keep.push(w); continue;
+    }
+    if (c === "?" ) {
+      var who = words.slice(i).join(" ").slice(1).trim();
+      if (who) { out.blockedBy = who; i = words.length; continue; }
+      continue;
+    }
+    if (/^!+$/.test(w)) { out.importance = w.length >= 2 ? 3 : 2; continue; }
+    if (w === "*") { out.leverage = true; continue; }
+    keep.push(w);
+  }
+  out.title = keep.join(" ").trim();
+  if (!out.hardness && out.due) out.hardness = "soft";
+  return out;
+}
+
+/* ====================== storage ======================
+
+  Triage reaches storage through one small interface. The bundled
+  implementation keeps everything in localStorage, so the page works
+  from a file:// URL with no server and no build step.
+
+  To sync somewhere else, assign your own object to window.TRIAGE_STORE
+  before this script runs. See "Plugging in your own storage" in the
+  README. The interface is:
+
+    load()                  -> Promise<{tasks, threads, settings}>
+    saveTask(task)          -> Promise<void>
+    deleteTask(id)          -> Promise<void>
+    saveThread(thread)      -> Promise<void>
+    saveSettings(settings)  -> Promise<void>
+    subscribe(onChange)     -> optional. Call onChange({tasks, threads,
+                               settings}) when the data changes remotely.
+
+  Every save method may reject; Triage shows the rejection message to
+  the user and keeps the in-memory state, so a failed write is visible
+  rather than silent.
+*/
+
+var STORAGE_KEY = "triage.v1";
+var FALLBACK_THREAD = "inbox";
+var DEFAULT_SETTINGS = { deepHoursPerDay: 3, usableHoursPerWeek: 30 };
+var DEFAULT_THREADS = [
+  { id: "inbox",  name: "Inbox",         slug: "inbox",  weight: 1, defDepth: "medium", defContext: "anywhere",  archived: false },
+  { id: "main",   name: "Main project",  slug: "main",   weight: 3, defDepth: "deep",   defContext: "bigscreen", archived: false },
+  { id: "second", name: "Second thread", slug: "second", weight: 2, defDepth: "deep",   defContext: "anywhere",  archived: false },
+  { id: "admin",  name: "Admin",         slug: "admin",  weight: 1, defDepth: "admin",  defContext: "anywhere",  archived: false }
+];
+
+function LocalStore() {}
+LocalStore.prototype.available = function () {
+  try {
+    var k = "triage.probe";
+    window.localStorage.setItem(k, "1");
+    window.localStorage.removeItem(k);
+    return true;
+  } catch (e) { return false; }
+};
+LocalStore.prototype._read = function () {
+  try {
+    var raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    var v = JSON.parse(raw);
+    return (v && typeof v === "object") ? v : null;
+  } catch (e) { return null; }
+};
+LocalStore.prototype._write = function (state) {
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+};
+LocalStore.prototype.load = function () {
+  var v = this._read();
+  if (!v) {
+    v = { tasks: [], threads: DEFAULT_THREADS.slice(), settings: Object.assign({}, DEFAULT_SETTINGS) };
+    try { this._write(v); } catch (e) {}
+  }
+  return Promise.resolve(v);
+};
+LocalStore.prototype._commit = function () {
+  try {
+    this._write({ tasks: S.tasks, threads: S.threads, settings: S.settings });
+    return Promise.resolve();
+  } catch (e) {
+    return Promise.reject(new Error(
+      e && e.name === "QuotaExceededError"
+        ? "this browser's storage is full"
+        : "this browser refused to write to local storage"));
+  }
+};
+LocalStore.prototype.saveTask = function () { return this._commit(); };
+LocalStore.prototype.deleteTask = function () { return this._commit(); };
+LocalStore.prototype.saveThread = function () { return this._commit(); };
+LocalStore.prototype.saveSettings = function () { return this._commit(); };
+
+var Store = null;
+var noteMsg = null;
+function note(msg) { noteMsg = msg; renderBanner(); }
+
+function persist(method, arg) {
+  if (!Store || typeof Store[method] !== "function") { render(); return; }
+  var p;
+  try { p = Store[method](arg); }
+  catch (e) { note(saveFailMsg(e)); render(); return; }
+  if (p && typeof p.catch === "function") {
+    p.catch(function (e) { note(saveFailMsg(e)); render(); });
+  }
+}
+function saveFailMsg(e) {
+  return "Couldn't save — " + (e && e.message ? e.message : "storage refused the write") +
+         ". Your work is still on screen; export it before closing the tab.";
+}
+function saveTask(task) { persist("saveTask", task); }
+function saveThread(th) { persist("saveThread", th); }
+function saveSettings() { persist("saveSettings", S.settings); }
+function deleteTask(id) {
+  S.tasks = S.tasks.filter(function (t) { return t.id !== id; });
+  render();
+  persist("deleteTask", id);
+}
+
+function defaultThreadId() {
+  var th = activeThreads();
+  for (var i = 0; i < th.length; i++) if (th[i].id === FALLBACK_THREAD) return th[i].id;
+  return th[0] ? th[0].id : null;
+}
+
+function applyState(v) {
+  if (!v || typeof v !== "object") return;
+  if (Array.isArray(v.tasks)) {
+    S.tasks = v.tasks.filter(function (t) { return t && t.id && typeof t.title === "string"; });
+  }
+  if (Array.isArray(v.threads) && v.threads.length) {
+    S.threads = v.threads
+      .filter(function (t) { return t && t.id; })
+      .sort(function (a, b) {
+        return (b.weight || 1) - (a.weight || 1) || String(a.name).localeCompare(String(b.name));
+      });
+  }
+  if (v.settings && typeof v.settings === "object") {
+    S.settings = Object.assign({}, DEFAULT_SETTINGS, v.settings);
+  }
+}
+
+function boot() {
+  var custom = (typeof window !== "undefined" && window.TRIAGE_STORE) ? window.TRIAGE_STORE : null;
+  var local = new LocalStore();
+
+  if (!custom && !local.available()) {
+    Store = null;
+    S.threads = DEFAULT_THREADS.slice();
+    S.mode = "memory";
+    renderBanner(); render();
+    return;
+  }
+  Store = custom || local;
+
+  var settled = false;
+  var timer = setTimeout(function () {
+    if (!settled) { S.mode = "slow"; renderBanner(); }
+  }, 10000);
+
+  Promise.resolve(Store.load()).then(function (v) {
+    settled = true; clearTimeout(timer);
+    applyState(v);
+    if (!S.threads.length) S.threads = DEFAULT_THREADS.slice();
+    S.mode = "ready";
+    renderBanner(); render();
+    if (typeof Store.subscribe === "function") {
+      try {
+        Store.subscribe(function (next) { applyState(next); render(); });
+      } catch (e) { /* a store without a working subscribe is still usable */ }
+    }
+  }).catch(function (e) {
+    settled = true; clearTimeout(timer);
+    S.threads = S.threads.length ? S.threads : DEFAULT_THREADS.slice();
+    S.mode = "memory";
+    note("Storage didn't load (" + (e && e.message ? e.message : "unknown error") +
+         "). Working in memory only — nothing will be kept.");
+    render();
+  });
+}
+
+/* ---------- export / import ---------- */
+function snapshot() {
+  return { format: "triage", version: 1, exportedAt: new Date().toISOString(),
+           tasks: S.tasks, threads: S.threads, settings: S.settings };
+}
+function exportJSON() {
+  var a, url;
+  try {
+    var blob = new Blob([JSON.stringify(snapshot(), null, 2)], { type: "application/json" });
+    url = URL.createObjectURL(blob);
+    a = document.createElement("a");
+    a.href = url;
+    a.download = "triage-" + todayStr() + ".json";
+    document.body.appendChild(a);
+    a.click();
+  } catch (e) {
+    note("This browser blocked the download. Copy the data from the console instead.");
+    try { console.log(JSON.stringify(snapshot(), null, 2)); } catch (e2) {}
+    return;
+  } finally {
+    setTimeout(function () {
+      if (a && a.parentNode) a.parentNode.removeChild(a);
+      if (url) URL.revokeObjectURL(url);
+    }, 0);
+  }
+}
+function importJSON(file) {
+  var r = new FileReader();
+  r.onload = function () {
+    var v;
+    try { v = JSON.parse(String(r.result)); }
+    catch (e) { note("That file isn't valid JSON."); return; }
+    if (!v || (!Array.isArray(v.tasks) && !Array.isArray(v.threads))) {
+      note("That file doesn't look like a Triage export."); return;
+    }
+    applyState(v);
+    noteMsg = null;
+    persist("saveSettings", S.settings);
+    render();
+  };
+  r.onerror = function () { note("Couldn't read that file."); };
+  r.readAsText(file);
+}
+
+/* ====================== actions ====================== */
+function addFromQuick() {
+  var inp = document.getElementById("q");
+  var raw = inp.value.trim();
+  if (!raw) return;
+  var p = parseQuick(raw);
+  if (!p.title) { note("Give the task a name — the tokens alone aren't a task."); return; }
+  var now = new Date().toISOString();
+  var t = {
+    id: uid(), title: p.title,
+    thread: p.thread || defaultThreadId(),
+    doneCrit: "", estMins: p.estMins || 45, depth: p.depth, context: p.context,
+    due: p.due, hardness: p.hardness || (p.due ? "soft" : "none"),
+    importance: p.importance, leverage: !!p.leverage,
+    blockedBy: p.blockedBy || "", status: "open",
+    createdAt: now, touchedAt: now, completedAt: null
+  };
+  S.tasks = S.tasks.concat([t]);
+  inp.value = "";
+  noteMsg = null;
+  saveTask(t);
+  render();
+}
+function toggleDone(t) {
+  var now = new Date().toISOString();
+  t.status = t.status === "done" ? "open" : "done";
+  t.completedAt = t.status === "done" ? now : null;
+  t.touchedAt = now;
+  saveTask(t);
+  render();
+}
+function touch(t) {
+  t.touchedAt = new Date().toISOString();
+  saveTask(t);
+  render();
+}
+function deferToday(t) {
+  var d = new Date(); d.setDate(d.getDate() + 1);
+  t.snoozeUntil = todayStr(d);
+  t.touchedAt = new Date().toISOString();
+  saveTask(t);
+  render();
+}
+
+/* ====================== render: banner ====================== */
+function renderBanner() {
+  var slot = document.getElementById("banner-slot");
+  clear(slot);
+  var msgs = [];
+  if (S.mode === "memory") msgs.push("This browser is blocking local storage (private window, or storage disabled), so changes stay in this tab only. Export before you close it.");
+  if (S.mode === "slow") msgs.push("Storage is taking a while to answer. You can keep working, but changes may not have saved.");
+  if (noteMsg) msgs.push(noteMsg);
+  msgs.forEach(function (m) {
+    var b = el("div", "banner");
+    b.appendChild(el("b", null, "Note. "));
+    b.appendChild(document.createTextNode(m));
+    slot.appendChild(b);
+  });
+}
+
+/* ====================== render: header + capacity ====================== */
+function renderHeader() {
+  var now = new Date();
+  document.getElementById("led-date").textContent =
+    now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+
+  var mk = document.getElementById("led-market");
+  clear(mk);
+  var open = marketOpen(now);
+  var dot = el("span", "dot" + (open ? " on" : ""));
+  mk.appendChild(dot);
+  mk.appendChild(document.createTextNode(open ? "Market open until 15:30" : "Market closed"));
+
+  var op = document.getElementById("led-open");
+  var act = actionable().length, blocked = S.tasks.filter(function (t) { return isOpen(t) && isBlocked(t); }).length;
+  clear(op);
+  var b1 = el("b", null, String(act));
+  op.appendChild(b1);
+  op.appendChild(document.createTextNode(" actionable"));
+  if (blocked) {
+    op.appendChild(document.createTextNode(", "));
+    op.appendChild(el("b", null, String(blocked)));
+    op.appendChild(document.createTextNode(" waiting"));
+  }
+}
+
+function renderCapacity() {
+  var c = capacity();
+  var slot = document.getElementById("cap");
+  clear(slot);
+  if (!c.count) return;
+
+  var line = el("div", "cap-line");
+  line.appendChild(document.createTextNode("Next 7 days — committed "));
+  line.appendChild(el("b", null, fmtHours(c.committed)));
+  line.appendChild(document.createTextNode(" across " + c.count + (c.count === 1 ? " task" : " tasks") + ", capacity "));
+  line.appendChild(el("b", null, fmtHours(c.cap)));
+  line.appendChild(document.createTextNode(c.over > 0.2
+    ? " — over by " + fmtHours(c.over) + ". Something has to move."
+    : " — " + fmtHours(Math.max(0, -c.over)) + " spare."));
+  slot.appendChild(line);
+
+  var bar = el("div", "cap-bar");
+  var total = Math.max(c.cap, c.committed, 1);
+  var fill = el("div", "cap-fill" + (c.over > 0.2 ? " over" : ""));
+  fill.style.width = Math.min(100, (c.committed / total) * 100) + "%";
+  bar.appendChild(fill);
+  var tick = el("div", "cap-tick");
+  tick.style.left = Math.min(100, (c.cap / total) * 100) + "%";
+  bar.appendChild(tick);
+  slot.appendChild(bar);
+}
+
+/* ====================== render: chips ====================== */
+function metaChips(t, s) {
+  var out = [];
+  out.push(el("span", "chip thread", threadName(t.thread)));
+  var d = eff(t, "depth");
+  out.push(el("span", "chip" + (d === "deep" ? " deep" : ""), d === "deep" ? "Deep work" : d === "admin" ? "Admin" : "Medium"));
+  out.push(el("span", "chip", fmtMins(Number(t.estMins) || 45)));
+  if (t.due) {
+    var b = band(s.total, true);
+    out.push(el("span", "chip sig " + b, fmtDue(t.due) + (t.hardness === "hard" ? ", hard" : "")));
+  }
+  var c = eff(t, "context");
+  if (c && c !== "anywhere") {
+    var cl = CONTEXTS.filter(function (x) { return x.id === c; })[0];
+    out.push(el("span", "chip", cl ? cl.label : c));
+  }
+  if (t.leverage) out.push(el("span", "chip lev", "Unblocks work"));
+  if (Number(t.importance) === 3) out.push(el("span", "chip sig high", "Critical"));
+  if (isBlocked(t)) out.push(el("span", "chip", "Waiting on " + t.blockedBy));
+  return out;
+}
+
+function whyLine(s) {
+  if (!s.parts.length) return "No deadline, no weighting — this sits at the bottom until you give it one.";
+  return s.parts.map(function (p) { return p.k + " +" + p.v; }).join("  ·  ") + "  =  " + s.total;
+}
+
+/* ====================== render: hero ====================== */
+function renderHero() {
+  var slot = document.getElementById("hero-slot");
+  clear(slot);
+  if (S.view !== "today") return;
+
+  var plan = todayPlan();
+  var box = el("section", "hero");
+  if (!plan.lead) {
+    box.appendChild(el("div", "hero-kicker", "The next deep block"));
+    box.appendChild(el("p", "hero-empty", S.tasks.length
+      ? "Nothing actionable in this filter. Everything else is waiting on someone or already done."
+      : "Nothing captured yet. Add the thing you've been avoiding."));
+    slot.appendChild(box);
+    return;
+  }
+
+  var t = plan.lead.t, s = plan.lead.s;
+  var b = band(s.total, s.hasDue);
+  box.className = "hero promote" + (b === "high" ? " pl-high" : b === "mid" ? " pl-mid" : "");
+
+  var sc = el("div", "hero-score" + (b === "high" ? " pt-high" : b === "mid" ? " pt-mid" : ""), String(s.total));
+  box.appendChild(sc);
+  box.appendChild(el("div", "hero-kicker", eff(t, "depth") === "deep"
+    ? "The next deep block" : "Next up"));
+  box.appendChild(el("h1", "hero-title", t.title));
+  if (t.doneCrit) box.appendChild(el("p", "hero-done", "Done when: " + t.doneCrit));
+
+  var meta = el("div", "hero-meta");
+  metaChips(t, s).forEach(function (c) { meta.appendChild(c); });
+  box.appendChild(meta);
+
+  var why = el("div", "row-why", whyLine(s));
+  why.style.marginBottom = "13px";
+  box.appendChild(why);
+
+  var row = el("div", "hero-row");
+  var done = el("button", "btn btn-primary", "Mark done");
+  done.onclick = function () { toggleDone(t); };
+  row.appendChild(done);
+  var worked = el("button", "btn", "Worked on it");
+  worked.onclick = function () { touch(t); };
+  row.appendChild(worked);
+  var later = el("button", "btn btn-quiet", "Not today");
+  later.onclick = function () { deferToday(t); };
+  row.appendChild(later);
+  var edit = el("button", "btn btn-quiet", "Edit");
+  edit.onclick = function () { S.editing = t.id; render(); };
+  row.appendChild(edit);
+  box.appendChild(row);
+  slot.appendChild(box);
+
+  if (plan.next.length || plan.batch.length) {
+    var after = el("div", "cap-line");
+    after.style.margin = "11px 0 0";
+    var bits = [];
+    if (plan.next.length) bits.push("then " + plan.next.length + " more block" + (plan.next.length > 1 ? "s" : ""));
+    if (plan.batch.length) {
+      var mins = plan.batch.reduce(function (a, r) { return a + (Number(r.t.estMins) || 15); }, 0);
+      bits.push("plus an admin batch of " + plan.batch.length + " (" + fmtMins(mins) + ")");
+    }
+    after.textContent = bits.join(", ") + " below.";
+    slot.appendChild(after);
+  }
+}
+
+/* ====================== render: rows ====================== */
+function taskRow(t, s, opts) {
+  opts = opts || {};
+  var b = band(s.total, s.hasDue);
+  var row = el("div", "row" + (b === "high" ? " pl-high" : b === "mid" ? " pl-mid" : b === "none" ? " pl-none" : "") +
+    (t.status === "done" ? " is-done" : ""));
+
+  var chk = el("button", "row-check" + (t.status === "done" ? " on" : ""));
+  chk.setAttribute("aria-label", t.status === "done" ? "Mark not done" : "Mark done");
+  chk.onclick = function () { toggleDone(t); };
+  row.appendChild(chk);
+
+  var main = el("div", "row-main");
+  var title = el("div", "row-title", t.title);
+  main.appendChild(title);
+  if (t.doneCrit) main.appendChild(el("div", "row-done-crit", "Done when: " + t.doneCrit));
+
+  var meta = el("div", "row-meta");
+  metaChips(t, s).forEach(function (c) { meta.appendChild(c); });
+  if (opts.waiting) {
+    var dw = daysSince(t.touchedAt || t.createdAt);
+    if (dw != null) meta.appendChild(el("span", "chip" + (dw >= 7 ? " sig mid" : ""), dw === 0 ? "asked today" : "waiting " + dw + "d"));
+  }
+  main.appendChild(meta);
+
+  if (S.expanded[t.id]) main.appendChild(el("div", "row-why", whyLine(s)));
+  row.appendChild(main);
+
+  var right = el("div", "row-right");
+  right.appendChild(el("div", "row-score" + (b === "high" ? " pt-high" : b === "mid" ? " pt-mid" : b === "none" ? " pt-none" : ""), String(s.total)));
+  var acts = el("div", "row-acts");
+  var why = el("button", "btn btn-quiet btn-sm", S.expanded[t.id] ? "Hide" : "Why");
+  why.onclick = function () { S.expanded[t.id] = !S.expanded[t.id]; render(); };
+  acts.appendChild(why);
+  var ed = el("button", "btn btn-quiet btn-sm", "Edit");
+  ed.onclick = function () { S.editing = t.id; render(); };
+  acts.appendChild(ed);
+  right.appendChild(acts);
+  row.appendChild(right);
+  return row;
+}
+
+function section(parent, title, sub, list, opts) {
+  var h = el("h2", "sec-h", title);
+  if (sub) h.appendChild(el("span", "sec-sub", sub));
+  parent.appendChild(h);
+  if (!list.length) { parent.appendChild(el("div", "empty", (opts && opts.empty) || "Nothing here.")); return; }
+  list.forEach(function (r) { parent.appendChild(taskRow(r.t, r.s, opts)); });
+}
+
+/* ====================== render: views ====================== */
+function viewToday(main) {
+  var plan = todayPlan();
+  if (plan.next.length) section(main, "Then", "medium blocks", plan.next);
+  if (plan.batch.length) {
+    var mins = plan.batch.reduce(function (a, r) { return a + (Number(r.t.estMins) || 15); }, 0);
+    section(main, "Admin batch", "do these in one sitting — " + fmtMins(mins), plan.batch);
+  }
+  if (!plan.next.length && !plan.batch.length && plan.lead) {
+    main.appendChild(el("div", "empty", "That's the whole actionable list for this filter."));
+  }
+}
+
+function viewQueue(main) {
+  var list = scored(actionable().filter(function (t) { return ctxMatch(t) && depthMatch(t); }));
+  section(main, "Queue", list.length + " actionable, highest pressure first", list,
+    { empty: "Nothing matches this filter." });
+}
+
+function viewWaiting(main) {
+  var list = scored(S.tasks.filter(function (t) { return isOpen(t) && isBlocked(t); }));
+  section(main, "Waiting on someone", "latency you don't control — chase the old ones", list,
+    { waiting: true, empty: "Nothing is blocked. Good." });
+}
+
+function viewThreads(main) {
+  var threads = activeThreads();
+  if (!threads.length) { main.appendChild(el("div", "empty", "No threads yet.")); }
+  var maxOpen = 1;
+  threads.forEach(function (th) {
+    var n = S.tasks.filter(function (t) { return t.thread === th.id && isOpen(t); }).length;
+    if (n > maxOpen) maxOpen = n;
+  });
+
+  var h = el("h2", "sec-h", "Threads");
+  h.appendChild(el("span", "sec-sub", "watch the untouched ones — urgency sorting hides them"));
+  main.appendChild(h);
+
+  threads.forEach(function (th) {
+    var open = S.tasks.filter(function (t) { return t.thread === th.id && isOpen(t); });
+    var hrs = open.reduce(function (a, t) { return a + (Number(t.estMins) || 45) / 60; }, 0);
+    var lt = threadLastTouched(th.id);
+    var ltd = lt ? dayDiff(new Date(), lt) : null;
+
+    var box = el("div", "th-row");
+    var head = el("div", "th-head");
+    head.appendChild(el("div", "th-name", th.name));
+    head.appendChild(el("div", "th-stat", open.length + " open, " + fmtHours(hrs) + " of work"));
+    head.appendChild(el("div", "th-stat", ltd == null ? "never touched" : ltd === 0 ? "touched today" : "touched " + ltd + "d ago"));
+    head.appendChild(el("div", "th-sp"));
+    if (ltd != null && ltd >= 10) head.appendChild(el("div", "th-warn", "Starving"));
+    if (ltd == null && open.length) head.appendChild(el("div", "th-warn", "Never started"));
+    var eb = el("button", "btn btn-quiet btn-sm", S.editThread === th.id ? "Close" : "Defaults");
+    eb.onclick = function () { S.editThread = S.editThread === th.id ? null : th.id; render(); };
+    head.appendChild(eb);
+    box.appendChild(head);
+
+    var bar = el("div", "th-bar");
+    var f = el("div", "th-bar-f");
+    f.style.width = Math.round((open.length / maxOpen) * 100) + "%";
+    bar.appendChild(f);
+    box.appendChild(bar);
+
+    if (S.editThread === th.id) box.appendChild(threadEditor(th));
+    main.appendChild(box);
+  });
+
+  var add = el("button", "btn", "Add a thread");
+  add.style.marginTop = "10px";
+  add.onclick = function () {
+    var th = { id: uid(), name: "New thread", slug: "new", weight: 1, defDepth: "medium", defContext: "anywhere", archived: false };
+    S.threads = S.threads.concat([th]);
+    S.editThread = th.id;
+    saveThread(th);
+    render();
+  };
+  main.appendChild(add);
+}
+
+function threadEditor(th) {
+  var box = el("div", "th-edit");
+
+  var f1 = el("div", "fld");
+  f1.appendChild(el("label", null, "Name"));
+  var i1 = el("input"); i1.type = "text"; i1.value = th.name;
+  i1.onchange = function () { th.name = i1.value.trim() || "Untitled"; saveThread(th); render(); };
+  f1.appendChild(i1); box.appendChild(f1);
+
+  var f2 = el("div", "fld");
+  f2.appendChild(el("label", null, "Weight"));
+  var s2 = el("select");
+  [[1, "Normal"], [2, "Elevated"], [3, "Load-bearing"]].forEach(function (o) {
+    var op = el("option", null, o[1]); op.value = o[0];
+    if (Number(th.weight) === o[0]) op.selected = true;
+    s2.appendChild(op);
+  });
+  s2.onchange = function () { th.weight = Number(s2.value); saveThread(th); render(); };
+  f2.appendChild(s2); box.appendChild(f2);
+
+  var f3 = el("div", "fld");
+  f3.appendChild(el("label", null, "Default depth"));
+  var s3 = el("select");
+  DEPTHS.forEach(function (d) {
+    var op = el("option", null, d.label); op.value = d.id;
+    if ((th.defDepth || "medium") === d.id) op.selected = true;
+    s3.appendChild(op);
+  });
+  s3.onchange = function () { th.defDepth = s3.value; saveThread(th); render(); };
+  f3.appendChild(s3); box.appendChild(f3);
+
+  var f4 = el("div", "fld");
+  f4.appendChild(el("label", null, "Default context"));
+  var s4 = el("select");
+  CONTEXTS.forEach(function (c) {
+    var op = el("option", null, c.label); op.value = c.id;
+    if ((th.defContext || "anywhere") === c.id) op.selected = true;
+    s4.appendChild(op);
+  });
+  s4.onchange = function () { th.defContext = s4.value; saveThread(th); render(); };
+  f4.appendChild(s4); box.appendChild(f4);
+
+  var sp = el("div", "th-sp"); box.appendChild(sp);
+  var del = el("button", "btn btn-quiet btn-sm", "Archive thread");
+  del.onclick = function () {
+    th.archived = true; S.editThread = null; saveThread(th); render();
+  };
+  box.appendChild(del);
+  return box;
+}
+
+function viewReview(main) {
+  var h = el("h2", "sec-h", "Weekly review");
+  h.appendChild(el("span", "sec-sub", "ten minutes, once a week, or the list rots"));
+  main.appendChild(h);
+
+  var grid = el("div", "rev-grid");
+
+  /* done this week */
+  var weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 7);
+  var doneWk = S.tasks.filter(function (t) {
+    if (t.status !== "done" || !t.completedAt) return false;
+    var d = new Date(t.completedAt);
+    return !isNaN(d.getTime()) && d >= weekAgo;
+  });
+  var hrsWk = doneWk.reduce(function (a, t) { return a + (Number(t.estMins) || 45) / 60; }, 0);
+  var c0 = el("div", "rev-card");
+  c0.appendChild(el("h3", "rev-h", "Shipped in the last 7 days"));
+  c0.appendChild(el("div", "rev-big", String(doneWk.length)));
+  c0.appendChild(el("div", "cap-line", doneWk.length
+    ? "about " + fmtHours(hrsWk) + " of estimated work, across " +
+      new Set(doneWk.map(function (t) { return t.thread; })).size + " thread(s)"
+    : "nothing closed out yet"));
+  grid.appendChild(c0);
+
+  /* starving threads */
+  var starving = activeThreads().map(function (th) {
+    var lt = threadLastTouched(th.id);
+    var open = S.tasks.filter(function (t) { return t.thread === th.id && isOpen(t); }).length;
+    return { th: th, d: lt ? dayDiff(new Date(), lt) : null, open: open };
+  }).filter(function (x) { return x.open > 0 && (x.d == null || x.d >= 10); })
+    .sort(function (a, b) { return (b.d == null ? 999 : b.d) - (a.d == null ? 999 : a.d); });
+  grid.appendChild(revCard("Starving threads", starving.map(function (x) {
+    return x.th.name + " — " + (x.d == null ? "never touched" : x.d + "d ago") + ", " + x.open + " open";
+  }), "Every thread has moved in the last 10 days."));
+
+  /* waiting too long */
+  var stuck = S.tasks.filter(function (t) { return isOpen(t) && isBlocked(t); })
+    .map(function (t) { return { t: t, d: daysSince(t.touchedAt || t.createdAt) }; })
+    .filter(function (x) { return x.d != null && x.d >= 7; })
+    .sort(function (a, b) { return b.d - a.d; });
+  grid.appendChild(revCard("Chase these", stuck.map(function (x) {
+    return x.t.title + " — " + x.d + "d on " + x.t.blockedBy;
+  }), "Nothing has been waiting a week."));
+
+  /* overdue */
+  var od = scored(actionable().filter(function (t) { var d = daysUntil(t.due); return d != null && d < 0; }));
+  grid.appendChild(revCard("Overdue", od.map(function (r) {
+    return r.t.title + " — " + fmtDue(r.t.due);
+  }), "Nothing overdue."));
+
+  /* deletion candidates */
+  var dead = actionable().filter(function (t) {
+    var age = daysSince(t.createdAt), touched = daysSince(t.touchedAt || t.createdAt);
+    return !t.due && age != null && age >= 21 && touched != null && touched >= 21 && Number(t.importance) < 3;
+  });
+  grid.appendChild(revCard("Delete or commit", dead.map(function (t) {
+    return t.title + " — " + daysSince(t.createdAt) + "d old, no deadline";
+  }), "No stale no-deadline tasks."));
+
+  /* oversubscription */
+  var c = capacity();
+  var c5 = el("div", "rev-card");
+  c5.appendChild(el("h3", "rev-h", "Next 7 days"));
+  c5.appendChild(el("div", "rev-big", fmtHours(c.committed)));
+  c5.appendChild(el("div", "cap-line", c.over > 0.2
+    ? "committed against " + fmtHours(c.cap) + " capacity — over by " + fmtHours(c.over) + ". Move a deadline or drop something."
+    : "committed against " + fmtHours(c.cap) + " capacity — " + fmtHours(Math.max(0, -c.over)) + " spare."));
+  grid.appendChild(c5);
+
+  main.appendChild(grid);
+}
+
+function revCard(title, items, emptyMsg) {
+  var c = el("div", "rev-card");
+  c.appendChild(el("h3", "rev-h", title));
+  if (!items.length) { c.appendChild(el("div", "rev-none", emptyMsg)); return c; }
+  var ul = el("ul", "rev-list");
+  items.slice(0, 8).forEach(function (s) { ul.appendChild(el("li", null, s)); });
+  c.appendChild(ul);
+  if (items.length > 8) c.appendChild(el("div", "cap-line", "and " + (items.length - 8) + " more"));
+  return c;
+}
+
+function viewDone(main) {
+  var list = S.tasks.filter(function (t) { return t.status === "done"; })
+    .sort(function (a, b) { return String(b.completedAt || "").localeCompare(String(a.completedAt || "")); })
+    .slice(0, 60)
+    .map(function (t) { return { t: t, s: score(t) }; });
+  section(main, "Done", "most recent first", list, { empty: "Nothing closed out yet." });
+}
+
+/* ====================== render: tabs + filters ====================== */
+function renderTabs() {
+  var nav = document.getElementById("tabs");
+  clear(nav);
+  var counts = {
+    today: null,
+    queue: actionable().filter(function (t) { return ctxMatch(t) && depthMatch(t); }).length,
+    waiting: S.tasks.filter(function (t) { return isOpen(t) && isBlocked(t); }).length,
+    threads: activeThreads().length,
+    review: null,
+    done: null
+  };
+  [["today", "Today"], ["queue", "Queue"], ["waiting", "Waiting"],
+   ["threads", "Threads"], ["review", "Review"], ["done", "Done"]].forEach(function (v) {
+    var b = el("button", "tab" + (S.view === v[0] ? " on" : ""), v[1]);
+    if (counts[v[0]] != null) b.appendChild(el("span", "tab-n", String(counts[v[0]])));
+    b.onclick = function () { S.view = v[0]; render(); };
+    nav.appendChild(b);
+  });
+}
+
+function renderFilters() {
+  var box = document.getElementById("filters");
+  clear(box);
+  if (S.view !== "today" && S.view !== "queue") return;
+
+  box.appendChild(el("span", "filters-label", "Where you are"));
+  [["all", "No filter"]].concat(CONTEXTS.map(function (c) { return [c.id, c.label]; }))
+    .forEach(function (c) {
+      var b = el("button", "fchip" + (S.ctx === c[0] ? " on" : ""), c[1]);
+      b.onclick = function () { S.ctx = c[0]; render(); };
+      box.appendChild(b);
+    });
+
+  if (S.view === "queue") {
+    box.appendChild(el("span", "filters-label", "Depth"));
+    [["all", "Any"]].concat(DEPTHS.map(function (d) { return [d.id, d.label]; }))
+      .forEach(function (d) {
+        var b = el("button", "fchip" + (S.depthF === d[0] ? " on" : ""), d[1]);
+        b.onclick = function () { S.depthF = d[0]; render(); };
+        box.appendChild(b);
+      });
+  }
+}
+
+/* ====================== render: editor sheet ====================== */
+function renderSheet() {
+  var slot = document.getElementById("sheet-slot");
+  clear(slot);
+  if (S.showSettings) { slot.appendChild(settingsSheet()); return; }
+  if (!S.editing) return;
+  var t = S.tasks.filter(function (x) { return x.id === S.editing; })[0];
+  if (!t) { S.editing = null; return; }
+
+  var bg = el("div", "sheet-bg");
+  bg.onclick = function (e) { if (e.target === bg) { S.editing = null; render(); } };
+  var sh = el("div", "sheet");
+  sh.appendChild(el("h3", null, "Edit task"));
+
+  var g = el("div", "sheet-grid");
+
+  var fTitle = el("div", "fld w100");
+  fTitle.appendChild(el("label", null, "Task"));
+  var iTitle = el("input"); iTitle.type = "text"; iTitle.value = t.title;
+  fTitle.appendChild(iTitle); g.appendChild(fTitle);
+
+  var fDone = el("div", "fld w100");
+  fDone.appendChild(el("label", null, "Done when (the thing that makes it finishable)"));
+  var iDone = el("textarea"); iDone.value = t.doneCrit || "";
+  iDone.placeholder = "e.g. 800 words of §3.2 drafted, not polished";
+  fDone.appendChild(iDone); g.appendChild(fDone);
+
+  var fTh = el("div", "fld");
+  fTh.appendChild(el("label", null, "Thread"));
+  var sTh = el("select");
+  var thList = activeThreads();
+  var thKnown = false;
+  for (var ti = 0; ti < thList.length; ti++) if (thList[ti].id === t.thread) thKnown = true;
+  if (!thKnown) {
+    var lost = threadById(t.thread);
+    var op0 = el("option", null, lost ? lost.name + " (archived)" : "Unfiled");
+    op0.value = t.thread || "";
+    op0.selected = true;
+    sTh.appendChild(op0);
+  }
+  thList.forEach(function (th) {
+    var op = el("option", null, th.name); op.value = th.id;
+    if (t.thread === th.id) op.selected = true;
+    sTh.appendChild(op);
+  });
+  fTh.appendChild(sTh); g.appendChild(fTh);
+
+  var fEst = el("div", "fld");
+  fEst.appendChild(el("label", null, "Estimate"));
+  var sEst = el("select");
+  var curEst = Number(t.estMins) > 0 ? Number(t.estMins) : 45;
+  var estOpts = BUCKETS.indexOf(curEst) >= 0
+    ? BUCKETS.slice()
+    : BUCKETS.concat([curEst]).sort(function (a, b) { return a - b; });
+  estOpts.forEach(function (m) {
+    var op = el("option", null, fmtMins(m)); op.value = m;
+    if (curEst === m) op.selected = true;
+    sEst.appendChild(op);
+  });
+  fEst.appendChild(sEst); g.appendChild(fEst);
+
+  var fDep = el("div", "fld");
+  fDep.appendChild(el("label", null, "Depth"));
+  var sDep = el("select");
+  [["", "Thread default (" + eff(t, "depth") + ")"]].concat(DEPTHS.map(function (d) { return [d.id, d.label]; }))
+    .forEach(function (d) {
+      var op = el("option", null, d[1]); op.value = d[0];
+      if ((t.depth || "") === d[0]) op.selected = true;
+      sDep.appendChild(op);
+    });
+  fDep.appendChild(sDep); g.appendChild(fDep);
+
+  var fCtx = el("div", "fld");
+  fCtx.appendChild(el("label", null, "Context"));
+  var sCtx = el("select");
+  [["", "Thread default (" + eff(t, "context") + ")"]].concat(CONTEXTS.map(function (c) { return [c.id, c.label]; }))
+    .forEach(function (c) {
+      var op = el("option", null, c[1]); op.value = c[0];
+      if ((t.context || "") === c[0]) op.selected = true;
+      sCtx.appendChild(op);
+    });
+  fCtx.appendChild(sCtx); g.appendChild(fCtx);
+
+  var fDue = el("div", "fld");
+  fDue.appendChild(el("label", null, "Deadline"));
+  var iDue = el("input"); iDue.type = "date"; iDue.value = t.due || "";
+  fDue.appendChild(iDue); g.appendChild(fDue);
+
+  var fHard = el("div", "fld");
+  fHard.appendChild(el("label", null, "Deadline is"));
+  var sHard = el("select");
+  [["hard", "Hard — external, fixed"], ["soft", "Soft — promised"], ["none", "Self-imposed"]].forEach(function (o) {
+    var op = el("option", null, o[1]); op.value = o[0];
+    if ((t.hardness || "none") === o[0]) op.selected = true;
+    sHard.appendChild(op);
+  });
+  fHard.appendChild(sHard); g.appendChild(fHard);
+
+  var fImp = el("div", "fld");
+  fImp.appendChild(el("label", null, "Importance"));
+  var sImp = el("select");
+  [[1, "Normal"], [2, "Important"], [3, "Critical"]].forEach(function (o) {
+    var op = el("option", null, o[1]); op.value = o[0];
+    if ((Number(t.importance) || 1) === o[0]) op.selected = true;
+    sImp.appendChild(op);
+  });
+  fImp.appendChild(sImp); g.appendChild(fImp);
+
+  var fBlk = el("div", "fld");
+  fBlk.appendChild(el("label", null, "Waiting on"));
+  var iBlk = el("input"); iBlk.type = "text"; iBlk.value = t.blockedBy || "";
+  iBlk.placeholder = "nobody";
+  fBlk.appendChild(iBlk); g.appendChild(fBlk);
+
+  var fLev = el("div", "fld");
+  fLev.appendChild(el("label", null, "Unblocks other work"));
+  var sLev = el("select");
+  [["no", "No"], ["yes", "Yes"]].forEach(function (o) {
+    var op = el("option", null, o[1]); op.value = o[0];
+    if ((t.leverage ? "yes" : "no") === o[0]) op.selected = true;
+    sLev.appendChild(op);
+  });
+  fLev.appendChild(sLev); g.appendChild(fLev);
+
+  sh.appendChild(g);
+
+  var foot = el("div", "sheet-foot");
+  var save = el("button", "btn btn-primary", "Save changes");
+  save.onclick = function () {
+    t.title = iTitle.value.trim() || t.title;
+    t.doneCrit = iDone.value.trim();
+    t.thread = sTh.value;
+    t.estMins = Number(sEst.value);
+    t.depth = sDep.value || null;
+    t.context = sCtx.value || null;
+    t.due = iDue.value || null;
+    t.hardness = t.due ? sHard.value : "none";
+    t.importance = Number(sImp.value);
+    t.blockedBy = iBlk.value.trim();
+    t.leverage = sLev.value === "yes";
+    t.touchedAt = new Date().toISOString();
+    S.editing = null;
+    saveTask(t);
+    render();
+  };
+  foot.appendChild(save);
+  var cancel = el("button", "btn", "Cancel");
+  cancel.onclick = function () { S.editing = null; render(); };
+  foot.appendChild(cancel);
+  foot.appendChild(el("div", "th-sp"));
+  var del = el("button", "btn btn-quiet", "Delete");
+  del.onclick = function () { S.editing = null; deleteTask(t.id); };
+  foot.appendChild(del);
+  sh.appendChild(foot);
+
+  bg.appendChild(sh);
+  slot.appendChild(bg);
+  setTimeout(function () { iTitle.focus(); }, 0);
+}
+
+function settingsSheet() {
+  var bg = el("div", "sheet-bg");
+  bg.onclick = function (e) { if (e.target === bg) { S.showSettings = false; render(); } };
+  var sh = el("div", "sheet");
+  sh.appendChild(el("h3", null, "Your capacity"));
+  var p = el("div", "cap-line",
+    "The first number drives slack — how many days of real work a deadline leaves you. The second drives the weekly over-commitment check.");
+  p.style.marginBottom = "14px";
+  sh.appendChild(p);
+
+  var g = el("div", "sheet-grid");
+  var f1 = el("div", "fld");
+  f1.appendChild(el("label", null, "Deep hours a day"));
+  var i1 = el("input"); i1.type = "number"; i1.min = "1"; i1.max = "12"; i1.step = "0.5";
+  i1.value = S.settings.deepHoursPerDay;
+  f1.appendChild(i1); g.appendChild(f1);
+
+  var f2 = el("div", "fld");
+  f2.appendChild(el("label", null, "Usable hours a week"));
+  var i2 = el("input"); i2.type = "number"; i2.min = "1"; i2.max = "90"; i2.step = "1";
+  i2.value = S.settings.usableHoursPerWeek;
+  f2.appendChild(i2); g.appendChild(f2);
+  sh.appendChild(g);
+
+  var foot = el("div", "sheet-foot");
+  var save = el("button", "btn btn-primary", "Save");
+  save.onclick = function () {
+    var a = Number(i1.value), b = Number(i2.value);
+    if (a > 0) S.settings.deepHoursPerDay = a;
+    if (b > 0) S.settings.usableHoursPerWeek = b;
+    S.showSettings = false;
+    saveSettings();
+    render();
+  };
+  foot.appendChild(save);
+  var close = el("button", "btn", "Cancel");
+  close.onclick = function () { S.showSettings = false; render(); };
+  foot.appendChild(close);
+  sh.appendChild(foot);
+  bg.appendChild(sh);
+  return bg;
+}
+
+/* ====================== render ====================== */
+function render() {
+  renderHeader();
+  renderCapacity();
+  renderHero();
+  renderTabs();
+  renderFilters();
+  var main = document.getElementById("main");
+  clear(main);
+  if (S.mode === "loading") { main.appendChild(el("div", "empty", "Loading your list…")); return; }
+  if (S.view === "today") viewToday(main);
+  else if (S.view === "queue") viewQueue(main);
+  else if (S.view === "waiting") viewWaiting(main);
+  else if (S.view === "threads") viewThreads(main);
+  else if (S.view === "review") viewReview(main);
+  else if (S.view === "done") viewDone(main);
+  renderSheet();
+}
+
+function renderPreview() {
+  var box = document.getElementById("q-prev");
+  clear(box);
+  var raw = document.getElementById("q").value.trim();
+  if (!raw) return;
+  var p = parseQuick(raw);
+  var bits = [];
+  if (p.thread) bits.push(threadName(p.thread));
+  if (p.estMins) bits.push(fmtMins(p.estMins));
+  if (p.due) bits.push(fmtDue(p.due) + (p.hardness === "hard" ? ", hard" : ""));
+  if (p.context) bits.push((CONTEXTS.filter(function (c) { return c.id === p.context; })[0] || {}).label);
+  if (p.importance === 3) bits.push("critical");
+  else if (p.importance === 2) bits.push("important");
+  if (p.leverage) bits.push("unblocks work");
+  if (p.blockedBy) bits.push("waiting on " + p.blockedBy);
+  if (!bits.length) return;
+  bits.forEach(function (b) { box.appendChild(el("span", "chip", b)); });
+}
+
+/* ====================== wiring ====================== */
+document.getElementById("q-add").onclick = addFromQuick;
+document.getElementById("q").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") { e.preventDefault(); addFromQuick(); }
+});
+document.getElementById("q").addEventListener("input", renderPreview);
+document.getElementById("q-full").onclick = function () {
+  var raw = document.getElementById("q").value.trim();
+  var p = raw ? parseQuick(raw) : null;
+  var now = new Date().toISOString();
+  var t = {
+    id: uid(), title: (p && p.title) || "", thread: (p && p.thread) || defaultThreadId(),
+    doneCrit: "", estMins: (p && p.estMins) || 45, depth: (p && p.depth) || null,
+    context: (p && p.context) || null, due: (p && p.due) || null,
+    hardness: (p && p.hardness) || "none", importance: (p && p.importance) || 1,
+    leverage: !!(p && p.leverage), blockedBy: (p && p.blockedBy) || "",
+    status: "open", createdAt: now, touchedAt: now, completedAt: null
+  };
+  S.tasks = S.tasks.concat([t]);
+  document.getElementById("q").value = "";
+  renderPreview();
+  S.editing = t.id;
+  saveTask(t);
+  render();
+};
+document.getElementById("btn-settings").onclick = function () { S.showSettings = true; render(); };
+document.getElementById("btn-export").onclick = exportJSON;
+document.getElementById("file-import").addEventListener("change", function (e) {
+  var f = e.target.files && e.target.files[0];
+  if (f) importJSON(f);
+  e.target.value = "";
+});
+
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") {
+    if (S.showSettings || S.editing) { S.showSettings = false; S.editing = null; render(); }
+    return;
+  }
+  if (e.key === "/" && document.activeElement && document.activeElement.id !== "q" &&
+      ["INPUT", "TEXTAREA", "SELECT"].indexOf(document.activeElement.tagName) < 0) {
+    e.preventDefault();
+    document.getElementById("q").focus();
+  }
+});
+
+renderBanner();
+render();
+boot();
+</script>
+</body>
+</html>
