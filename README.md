@@ -56,12 +56,38 @@ Triage adds three more that change which task genuinely comes first:
 
 ## Capturing a task
 
-One line. Tokens can go anywhere except `?`, which must come last. Whatever
-isn't a token becomes the task name.
+Type the title in plain words. Tap the rest.
+
+```
+┌────────────────────────────────────────────────┐
+│ prove the convergence lemma              [Add] │
+└────────────────────────────────────────────────┘
+
+ Thread   [ Inbox ▾ ]       Where [ Thread default ▾ ]
+ Time     [15m] [30m] [45m] [1h] [ 2h ] [4h]
+ When     [Today] [Tomorrow] [Friday] [In a week]  [ date ▾ ]
+ Deadline [ Hard ] [Soft] [Self-imposed]
+ Flags    [Important] [Critical] [Unblocks work]  [Waiting on…]
+```
+
+Nothing is required. Anything you skip is inherited from the thread, which is
+what keeps capture to a few seconds. The deadline row only appears once there's
+a date, because hardness means nothing without one. After you add, a line
+confirms what was captured — including the values that came from the thread —
+so the defaults are visible rather than magic.
+
+### Typing, for when you're fluent
+
+The same fields have text tokens. They aren't a second system: a typed token
+writes into the same draft and lights up its chip, and tapping a chip strips the
+token it conflicts with, so the text and the chips can never disagree.
 
 ```
 prove the convergence lemma #thesis ~3h ^dec12 =hard !! *
 ```
+
+Tokens can go anywhere except `?`, which must come last. Whatever isn't a token
+becomes the task name.
 
 | Marker | Sets | Accepted values |
 |---|---|---|
@@ -74,9 +100,8 @@ prove the convergence lemma #thesis ~3h ^dec12 =hard !! *
 | `*` | Leverage | Lone asterisk: this unblocks other work |
 | `?` | Waiting on | Everything after the `?` to end of line |
 
-Anything you leave out is inherited from the thread, which is what keeps capture
-under ten seconds. A token with an unparseable value is left in the title rather
-than dropped, so nothing is ever silently lost.
+A token with an unparseable value is left in the title rather than dropped, so
+nothing is ever silently lost.
 
 **Defaults:** 45-minute estimate, the `Inbox` thread, the thread's depth and
 context, normal importance, no deadline. A date given without `=` is treated as

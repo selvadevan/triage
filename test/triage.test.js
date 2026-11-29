@@ -49,10 +49,23 @@ function page(opts) {
 }
 
 const DAY = 86400000;
+
+/* Typing fires an input event in a real browser; mirror that so the
+   composer sees the tokens exactly as a person's keystrokes would. */
+function type(w, text) {
+  const q = w.document.getElementById('q');
+  q.value = text;
+  q.dispatchEvent(new w.Event('input', { bubbles: true }));
+}
 const addTask = w => text => {
-  w.document.getElementById('q').value = text;
+  type(w, text);
   w.document.getElementById('q-add').click();
 };
+const chip = (w, label) =>
+  Array.prototype.slice.call(w.document.querySelectorAll('.cchip'))
+    .find(b => b.textContent === label);
+const isOn = node => !!node && node.className.indexOf('on') >= 0;
+const fromToken = node => !!node && node.className.indexOf('tok') >= 0;
 
 (async () => {
 
@@ -229,6 +242,93 @@ section('Editing');
   pass('completing stamps a time', t.status === 'done' && !!t.completedAt);
   pass('a completed task leaves the actionable set',
        w.actionable().every(x => x.id !== t.id));
+}
+
+/* ------------------------------------------------------------------ */
+section('Composer — tapping instead of typing');
+{
+  const { w, errs } = await page();
+  const q = w.document.getElementById('q');
+
+  pass('chips are rendered', w.document.querySelectorAll('.cchip').length === 16,
+       String(w.document.querySelectorAll('.cchip').length));
+  pass('thread select defaults to Inbox',
+       w.document.querySelector('#composer select').value === 'inbox');
+  pass('the deadline row is hidden until a date is set',
+       w.document.querySelectorAll('.crow.hide').length === 1);
+
+  chip(w, '2h').click();
+  pass('tapping a time chip sets the draft', w.S.draft.estMins === 120);
+  pass('the tapped chip is marked on', isOn(chip(w, '2h')));
+  pass('a chip set by tapping is not marked as token-sourced', !fromToken(chip(w, '2h')));
+
+  chip(w, '2h').click();
+  pass('tapping the same chip again clears it', w.S.draft.estMins === null);
+  pass('the chip stops being marked', !isOn(chip(w, '2h')));
+
+  chip(w, 'Tomorrow').click();
+  pass('tapping a when chip sets a date', /^\d{4}-\d{2}-\d{2}$/.test(w.S.draft.due || ''),
+       w.S.draft.due);
+  pass('a date defaults to a soft deadline', w.S.draft.hardness === 'soft');
+  pass('the deadline row appears once a date exists',
+       w.document.querySelectorAll('.crow.hide').length === 0);
+  chip(w, 'Hard').click();
+  pass('deadline hardness is tappable', w.S.draft.hardness === 'hard');
+
+  chip(w, 'Critical').click();
+  chip(w, 'Unblocks work').click();
+  pass('flags are tappable', w.S.draft.importance === 3 && w.S.draft.leverage === true);
+
+  type(w, 'finish the proof');
+  w.document.getElementById('q-add').click();
+  const t = w.S.tasks[0];
+  pass('a tapped-together task is created', !!t && t.title === 'finish the proof');
+  pass('it carries the tapped estimate default', t.estMins === 45);
+  pass('it carries the tapped deadline', t.due === w.todayStr(new Date(Date.now() + DAY)));
+  pass('it carries the tapped hardness', t.hardness === 'hard');
+  pass('it carries the tapped flags', t.importance === 3 && t.leverage === true);
+  pass('it lands in the default thread', t.thread === 'inbox');
+
+  pass('the confirmation names the thread',
+       w.document.getElementById('q-added').textContent.indexOf('Inbox') >= 0,
+       w.document.getElementById('q-added').textContent.trim().slice(0, 70));
+  pass('the draft resets after adding',
+       w.S.draft.estMins === null && w.S.draft.due === null &&
+       w.S.draft.importance === 1 && w.S.draft.leverage === false);
+  pass('the text box is cleared', q.value === '');
+}
+
+/* ------------------------------------------------------------------ */
+section('Composer — typing and tapping are one mechanism');
+{
+  const { w, errs } = await page();
+
+  type(w, 'read the paper ~2h');
+  pass('a typed token lights its chip', isOn(chip(w, '2h')));
+  pass('a token-set chip is marked as coming from the text', fromToken(chip(w, '2h')));
+
+  type(w, 'read the paper');
+  pass('deleting the token releases the chip', !isOn(chip(w, '2h')), String(w.S.draft.estMins));
+  pass('and clears the draft field', w.S.draft.estMins === null);
+
+  type(w, 'read the paper ~2h');
+  chip(w, '45m').click();
+  pass('tapping a chip overrides the typed token', w.S.draft.estMins === 45);
+  pass('and strips the conflicting token from the text',
+       w.document.getElementById('q').value === 'read the paper',
+       JSON.stringify(w.document.getElementById('q').value));
+  pass('so the text and the chips cannot disagree',
+       isOn(chip(w, '45m')) && !isOn(chip(w, '2h')));
+
+  type(w, 'email Mehta ?Dr Mehta');
+  pass('a waiting-on token fills the field',
+       w.document.querySelector('.cblock').value === 'Dr Mehta',
+       w.document.querySelector('.cblock').value);
+
+  w.document.getElementById('q-add').click();
+  pass('the resulting task is blocked', w.S.tasks[0].blockedBy === 'Dr Mehta');
+  pass('and the title excludes the token', w.S.tasks[0].title === 'email Mehta');
+  pass('no errors across the composer', errs.length === 0, errs.join(' | '));
 }
 
 /* ------------------------------------------------------------------ */

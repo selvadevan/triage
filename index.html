@@ -150,7 +150,36 @@ label.icon-btn{display:inline-block;line-height:1.45}
   font-family:var(--sans);font-weight:600;color:var(--ink2);
   background:var(--surface2);border:1px solid var(--line);border-radius:3px;padding:0 4px;
 }
-.compose-preview{font-size:12px;color:var(--ink2);margin-top:7px;display:flex;flex-wrap:wrap;gap:5px}
+.composer{margin-top:11px;display:flex;flex-direction:column;gap:6px}
+.crow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-height:25px}
+.crow.hide{display:none}
+.clabel{font-size:11.5px;color:var(--ink3);flex:0 0 62px}
+.cchips{display:flex;flex-wrap:wrap;gap:4px}
+.cchip{
+  border:1px solid var(--line);background:var(--surface);border-radius:11px;
+  padding:2px 10px;font-size:12px;color:var(--ink2);line-height:1.5;
+}
+.cchip:hover{border-color:var(--ink3);color:var(--ink)}
+.cchip.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.cchip.on.tok{background:var(--plow);border-color:var(--plow);color:#fff}
+.cfield{
+  background:var(--surface);border:1px solid var(--line);border-radius:5px;
+  padding:3px 7px;font-size:12px;color:var(--ink);
+}
+.cfield:focus{border-color:var(--ink3)}
+.cblock{min-width:148px;flex:0 1 220px}
+.compose-done{font-size:12.5px;color:var(--ink2);margin-top:8px}
+.compose-done:empty{margin-top:0}
+.compose-done b{color:var(--ink);font-weight:600}
+.linkbtn{
+  background:none;border:0;padding:0;margin-left:4px;font-size:12.5px;
+  color:var(--ink);text-decoration:underline;text-underline-offset:2px;
+}
+.linkbtn:hover{color:var(--plow)}
+@media (max-width:620px){
+  .clabel{flex:0 0 100%;margin-bottom:-2px}
+  .crow{gap:5px}
+}
 
 /* ---------- tabs ---------- */
 .tabs{display:flex;flex-wrap:wrap;gap:2px;margin:22px 0 0;border-bottom:1px solid var(--line2)}
@@ -305,15 +334,15 @@ label.icon-btn{display:inline-block;line-height:1.45}
   <section class="compose">
     <div class="compose-bar">
       <input class="compose-in" id="q" type="text" autocomplete="off" spellcheck="false"
-             placeholder="Add a task — press / to jump here">
+             placeholder="What needs doing?  Press / to jump here">
       <button class="btn btn-primary" id="q-add">Add</button>
-      <button class="btn" id="q-full">Fields</button>
     </div>
-    <div class="compose-preview" id="q-prev"></div>
+    <div class="compose-done" id="q-added"></div>
+    <div class="composer" id="composer"></div>
     <div class="compose-hint">
-      <code>#thread</code> <code>~2h</code> <code>^dec5</code> or <code>^+5d</code>
-      <code>!</code> important <code>!!</code> critical <code>*</code> unblocks other work
-      <code>@travel</code> <code>?waiting on Rao</code> <code>=soft</code> deadline
+      Tap what applies. Anything you skip follows the thread's defaults.
+      Prefer typing? <code>#thesis</code> <code>~2h</code> <code>^dec5</code>
+      <code>!</code> <code>*</code> still work, and light the chips as you type.
     </div>
   </section>
 
@@ -328,11 +357,25 @@ label.icon-btn{display:inline-block;line-height:1.45}
 "use strict";
 
 /* ====================== state ====================== */
+/* A blank draft. The composer writes into S.draft; typed tokens write into
+   the same place, so the chips and the text can never disagree. */
+var DRAFT0 = {
+  thread: null, context: null, estMins: null, due: null,
+  hardness: null, importance: 1, leverage: false, blockedBy: ""
+};
+var MARKER_FIELD = {
+  "#": "thread", "~": "estMins", "^": "due", "@": "context",
+  "=": "hardness", "!": "importance", "*": "leverage", "?": "blockedBy"
+};
+/* 45m is the default estimate, so it has to be tappable too. */
+var TIME_CHIPS = [15, 30, 45, 60, 120, 240];
+
 var S = {
   tasks: [], threads: [], settings: { deepHoursPerDay: 3, usableHoursPerWeek: 30 },
   view: "today", ctx: "all", depthF: "all",
   db: null, mode: "loading", expanded: {}, editing: null, editThread: null,
-  showSettings: false
+  showSettings: false,
+  draft: Object.assign({}, DRAFT0), tokenFields: {}, lastAdded: null
 };
 
 var CONTEXTS = [
@@ -433,6 +476,13 @@ function threadName(id) {
 }
 function activeThreads() {
   return S.threads.filter(function (t) { return !t.archived; });
+}
+/* Where an untagged capture lands: the Inbox thread if there is one,
+   otherwise whichever thread sorts first. */
+function defaultThreadId() {
+  var th = activeThreads();
+  for (var i = 0; i < th.length; i++) if (th[i].id === "inbox") return th[i].id;
+  return th[0] ? th[0].id : null;
 }
 function threadLastTouched(id) {
   var best = null;
@@ -708,7 +758,6 @@ function parseQuick(input) {
 */
 
 var STORAGE_KEY = "triage.v1";
-var FALLBACK_THREAD = "inbox";
 var DEFAULT_SETTINGS = { deepHoursPerDay: 3, usableHoursPerWeek: 30 };
 var DEFAULT_THREADS = [
   { id: "inbox",  name: "Inbox",         slug: "inbox",  weight: 1, defDepth: "medium", defContext: "anywhere",  archived: false },
@@ -785,12 +834,6 @@ function deleteTask(id) {
   S.tasks = S.tasks.filter(function (t) { return t.id !== id; });
   render();
   persist("deleteTask", id);
-}
-
-function defaultThreadId() {
-  var th = activeThreads();
-  for (var i = 0; i < th.length; i++) if (th[i].id === FALLBACK_THREAD) return th[i].id;
-  return th[0] ? th[0].id : null;
 }
 
 function applyState(v) {
@@ -893,28 +936,291 @@ function importJSON(file) {
   r.readAsText(file);
 }
 
+/* ====================== composer ======================
+
+   The title is free text. Everything else is a chip you tap, so nothing
+   has to be memorised. Typed tokens still work and feed the same draft,
+   which is why a token lights its chip up: the two are one mechanism.
+*/
+
+function whenOptions() {
+  var now = new Date();
+  function plus(n) { var d = new Date(now); d.setDate(d.getDate() + n); return todayStr(d); }
+  var toFri = (5 - now.getDay() + 7) % 7;
+  var fri = new Date(now); fri.setDate(fri.getDate() + (toFri === 0 ? 7 : toFri));
+  return [
+    { label: "Today",     v: todayStr(now) },
+    { label: "Tomorrow",  v: plus(1) },
+    { label: "Friday",    v: todayStr(fri) },
+    { label: "In a week", v: plus(7) }
+  ];
+}
+
+/* Re-read the text box and move anything it specifies into the draft.
+   A token that has just been deleted releases its field back to default. */
+function syncDraftFromText() {
+  var raw = document.getElementById("q").value;
+  var p = parseQuick(raw);
+  var prev = S.tokenFields || {};
+  var now = {};
+
+  function take(field, value, present) {
+    if (present) { S.draft[field] = value; now[field] = true; }
+    else if (prev[field]) { S.draft[field] = DRAFT0[field]; }
+  }
+  take("thread", p.thread, !!p.thread);
+  take("context", p.context, !!p.context);
+  take("estMins", p.estMins, !!p.estMins);
+  take("due", p.due, !!p.due);
+  take("importance", p.importance, p.importance > 1);
+  take("leverage", true, !!p.leverage);
+  take("blockedBy", p.blockedBy, !!p.blockedBy);
+  take("hardness", p.hardness, /(^|\s)=\S/.test(raw));
+
+  S.tokenFields = now;
+  normaliseDraft();
+  if (raw.trim()) S.lastAdded = null;
+  paintComposer();
+  renderAdded();
+}
+
+function normaliseDraft() {
+  if (!S.draft.due) S.draft.hardness = null;
+  else if (!S.draft.hardness) S.draft.hardness = "soft";
+}
+
+/* Remove every token of one marker from the text, so tapping a chip
+   silently wins over something typed earlier instead of fighting it. */
+function stripToken(marker) {
+  var q = document.getElementById("q");
+  var raw = q.value, out;
+  if (marker === "?") out = raw.replace(/\s*\?.*$/, "");
+  else if (marker === "!") out = raw.split(/\s+/).filter(function (w) { return !/^!+$/.test(w); }).join(" ");
+  else if (marker === "*") out = raw.split(/\s+/).filter(function (w) { return w !== "*"; }).join(" ");
+  else out = raw.split(/\s+/).filter(function (w) { return w.charAt(0) !== marker; }).join(" ");
+  if (out !== raw) q.value = out.replace(/\s+/g, " ").trim();
+  var f = MARKER_FIELD[marker];
+  if (f && S.tokenFields) delete S.tokenFields[f];
+}
+
+function setDraft(field, value, marker) {
+  var same = S.draft[field] === value;
+  S.draft[field] = same ? DRAFT0[field] : value;
+  if (marker) stripToken(marker);
+  normaliseDraft();
+  S.lastAdded = null;
+  paintComposer();
+  renderAdded();
+}
+
+/* Built once. Rebuilding on every render would steal focus from the
+   two free-text fields while someone is mid-word in them. */
+var composerBuilt = false;
+var C = {};
+
+function buildComposer() {
+  var box = document.getElementById("composer");
+  if (!box || composerBuilt) return;
+  clear(box);
+
+  function row(label) {
+    var r = el("div", "crow");
+    r.appendChild(el("span", "clabel", label));
+    box.appendChild(r);
+    return r;
+  }
+  function chips(parent) {
+    var c = el("div", "cchips");
+    parent.appendChild(c);
+    return c;
+  }
+  function chip(parent, label, onClick) {
+    var b = el("button", "cchip", label);
+    b.type = "button";
+    b.onclick = onClick;
+    parent.appendChild(b);
+    return b;
+  }
+
+  /* thread + context */
+  var rT = row("Thread");
+  C.thread = el("select", "cfield");
+  C.thread.onchange = function () {
+    S.draft.thread = C.thread.value || null;
+    stripToken("#");
+    S.lastAdded = null;
+    paintComposer(); renderAdded();
+  };
+  rT.appendChild(C.thread);
+  rT.appendChild(el("span", "clabel", "Where"));
+  C.context = el("select", "cfield");
+  [["", "Thread default"]].concat(CONTEXTS.map(function (c) { return [c.id, c.label]; }))
+    .forEach(function (o) {
+      var op = el("option", null, o[1]); op.value = o[0];
+      C.context.appendChild(op);
+    });
+  C.context.onchange = function () {
+    S.draft.context = C.context.value || null;
+    stripToken("@");
+    S.lastAdded = null;
+    paintComposer(); renderAdded();
+  };
+  rT.appendChild(C.context);
+
+  /* time */
+  C.time = [];
+  var rTime = chips(row("Time"));
+  TIME_CHIPS.forEach(function (m) {
+    C.time.push({ m: m, el: chip(rTime, fmtMins(m), function () { setDraft("estMins", m, "~"); }) });
+  });
+
+  /* when */
+  C.when = [];
+  var rWhen = row("When");
+  var cWhen = chips(rWhen);
+  whenOptions().forEach(function (o) {
+    C.when.push({ v: o.v, el: chip(cWhen, o.label, function () { setDraft("due", o.v, "^"); }) });
+  });
+  C.date = el("input", "cfield");
+  C.date.type = "date";
+  C.date.onchange = function () {
+    S.draft.due = C.date.value || null;
+    stripToken("^");
+    normaliseDraft();
+    S.lastAdded = null;
+    paintComposer(); renderAdded();
+  };
+  rWhen.appendChild(C.date);
+
+  /* hardness — only meaningful once there is a date */
+  C.hardRow = row("Deadline");
+  var cHard = chips(C.hardRow);
+  C.hard = [
+    { v: "hard", el: chip(cHard, "Hard", function () { setDraft("hardness", "hard", "="); }) },
+    { v: "soft", el: chip(cHard, "Soft", function () { setDraft("hardness", "soft", "="); }) },
+    { v: "none", el: chip(cHard, "Self-imposed", function () { setDraft("hardness", "none", "="); }) }
+  ];
+
+  /* flags */
+  var rF = row("Flags");
+  var cF = chips(rF);
+  C.imp2 = chip(cF, "Important", function () { setDraft("importance", 2, "!"); });
+  C.imp3 = chip(cF, "Critical", function () { setDraft("importance", 3, "!"); });
+  C.lev = chip(cF, "Unblocks work", function () { setDraft("leverage", true, "*"); });
+  C.block = el("input", "cfield cblock");
+  C.block.type = "text";
+  C.block.placeholder = "Waiting on…";
+  C.block.oninput = function () {
+    S.draft.blockedBy = C.block.value;
+    S.lastAdded = null;
+    renderAdded();
+  };
+  C.block.onchange = function () { stripToken("?"); };
+  rF.appendChild(C.block);
+
+  composerBuilt = true;
+}
+
+function paintComposer() {
+  if (!composerBuilt) return;
+  var d = S.draft, tf = S.tokenFields || {};
+
+  function mark(node, on, fromToken) {
+    if (!node) return;
+    node.className = "cchip" + (on ? " on" : "") + (on && fromToken ? " tok" : "");
+  }
+
+  /* thread options, rebuilt only when the thread list actually changes */
+  var sig = activeThreads().map(function (t) { return t.id + ":" + t.name; }).join("|");
+  if (C.thread.dataset.sig !== sig) {
+    clear(C.thread);
+    activeThreads().forEach(function (t) {
+      var op = el("option", null, t.name); op.value = t.id;
+      C.thread.appendChild(op);
+    });
+    C.thread.dataset.sig = sig;
+  }
+  var wantThread = d.thread || defaultThreadId() || "";
+  if (C.thread.value !== wantThread) C.thread.value = wantThread;
+  if (C.context.value !== (d.context || "")) C.context.value = d.context || "";
+
+  C.time.forEach(function (c) { mark(c.el, d.estMins === c.m, tf.estMins); });
+  C.when.forEach(function (c) { mark(c.el, d.due === c.v, tf.due); });
+
+  var custom = d.due && !C.when.some(function (c) { return c.v === d.due; });
+  if (document.activeElement !== C.date) C.date.value = custom ? d.due : "";
+
+  C.hardRow.className = "crow" + (d.due ? "" : " hide");
+  C.hard.forEach(function (c) { mark(c.el, d.hardness === c.v, tf.hardness); });
+
+  mark(C.imp2, d.importance === 2, tf.importance);
+  mark(C.imp3, d.importance === 3, tf.importance);
+  mark(C.lev, !!d.leverage, tf.leverage);
+  if (document.activeElement !== C.block && C.block.value !== (d.blockedBy || "")) {
+    C.block.value = d.blockedBy || "";
+  }
+}
+
+/* Confirms what was captured, including the values inherited from the
+   thread, which is how the defaults become visible rather than magic. */
+function renderAdded() {
+  var box = document.getElementById("q-added");
+  if (!box) return;
+  clear(box);
+  if (!S.lastAdded) return;
+  var t = null;
+  for (var i = 0; i < S.tasks.length; i++) if (S.tasks[i].id === S.lastAdded) t = S.tasks[i];
+  if (!t) { S.lastAdded = null; return; }
+
+  var depth = eff(t, "depth");
+  box.appendChild(document.createTextNode("Added to "));
+  box.appendChild(el("b", null, threadName(t.thread)));
+  box.appendChild(document.createTextNode(
+    " — " + fmtMins(Number(t.estMins) || 45) +
+    ", " + (depth === "deep" ? "deep work" : depth === "admin" ? "admin" : "medium") +
+    ", " + (t.due ? fmtDue(t.due) : "no deadline") +
+    (isBlocked(t) ? ", waiting on " + t.blockedBy : "") + ". "));
+  var more = el("button", "linkbtn", "Add detail");
+  more.onclick = function () { S.editing = t.id; render(); };
+  box.appendChild(more);
+}
+
 /* ====================== actions ====================== */
 function addFromQuick() {
   var inp = document.getElementById("q");
-  var raw = inp.value.trim();
-  if (!raw) return;
-  var p = parseQuick(raw);
-  if (!p.title) { note("Give the task a name — the tokens alone aren't a task."); return; }
+  /* Re-read the box first, so a token typed but not yet synced (paste,
+     autofill, a programmatic set) can never be lost on submit. */
+  syncDraftFromText();
+  var p = parseQuick(inp.value.trim());
+  if (!p.title) { note("Give the task a name first — a line of tokens isn't a task."); return; }
+
+  var d = S.draft;
   var now = new Date().toISOString();
   var t = {
     id: uid(), title: p.title,
-    thread: p.thread || defaultThreadId(),
-    doneCrit: "", estMins: p.estMins || 45, depth: p.depth, context: p.context,
-    due: p.due, hardness: p.hardness || (p.due ? "soft" : "none"),
-    importance: p.importance, leverage: !!p.leverage,
-    blockedBy: p.blockedBy || "", status: "open",
+    thread: d.thread || defaultThreadId(),
+    doneCrit: "",
+    estMins: d.estMins || 45,
+    depth: null,
+    context: d.context || null,
+    due: d.due || null,
+    hardness: d.due ? (d.hardness || "soft") : "none",
+    importance: Number(d.importance) || 1,
+    leverage: !!d.leverage,
+    blockedBy: (d.blockedBy || "").trim(),
+    status: "open",
     createdAt: now, touchedAt: now, completedAt: null
   };
   S.tasks = S.tasks.concat([t]);
+
   inp.value = "";
+  S.draft = Object.assign({}, DRAFT0);
+  S.tokenFields = {};
+  S.lastAdded = t.id;
   noteMsg = null;
   saveTask(t);
   render();
+  try { inp.focus(); } catch (e) {}
 }
 function toggleDone(t) {
   var now = new Date().toISOString();
@@ -1623,6 +1929,9 @@ function render() {
   renderHeader();
   renderCapacity();
   renderHero();
+  buildComposer();
+  paintComposer();
+  renderAdded();
   renderTabs();
   renderFilters();
   var main = document.getElementById("main");
@@ -1637,50 +1946,12 @@ function render() {
   renderSheet();
 }
 
-function renderPreview() {
-  var box = document.getElementById("q-prev");
-  clear(box);
-  var raw = document.getElementById("q").value.trim();
-  if (!raw) return;
-  var p = parseQuick(raw);
-  var bits = [];
-  if (p.thread) bits.push(threadName(p.thread));
-  if (p.estMins) bits.push(fmtMins(p.estMins));
-  if (p.due) bits.push(fmtDue(p.due) + (p.hardness === "hard" ? ", hard" : ""));
-  if (p.context) bits.push((CONTEXTS.filter(function (c) { return c.id === p.context; })[0] || {}).label);
-  if (p.importance === 3) bits.push("critical");
-  else if (p.importance === 2) bits.push("important");
-  if (p.leverage) bits.push("unblocks work");
-  if (p.blockedBy) bits.push("waiting on " + p.blockedBy);
-  if (!bits.length) return;
-  bits.forEach(function (b) { box.appendChild(el("span", "chip", b)); });
-}
-
 /* ====================== wiring ====================== */
 document.getElementById("q-add").onclick = addFromQuick;
 document.getElementById("q").addEventListener("keydown", function (e) {
   if (e.key === "Enter") { e.preventDefault(); addFromQuick(); }
 });
-document.getElementById("q").addEventListener("input", renderPreview);
-document.getElementById("q-full").onclick = function () {
-  var raw = document.getElementById("q").value.trim();
-  var p = raw ? parseQuick(raw) : null;
-  var now = new Date().toISOString();
-  var t = {
-    id: uid(), title: (p && p.title) || "", thread: (p && p.thread) || defaultThreadId(),
-    doneCrit: "", estMins: (p && p.estMins) || 45, depth: (p && p.depth) || null,
-    context: (p && p.context) || null, due: (p && p.due) || null,
-    hardness: (p && p.hardness) || "none", importance: (p && p.importance) || 1,
-    leverage: !!(p && p.leverage), blockedBy: (p && p.blockedBy) || "",
-    status: "open", createdAt: now, touchedAt: now, completedAt: null
-  };
-  S.tasks = S.tasks.concat([t]);
-  document.getElementById("q").value = "";
-  renderPreview();
-  S.editing = t.id;
-  saveTask(t);
-  render();
-};
+document.getElementById("q").addEventListener("input", syncDraftFromText);
 document.getElementById("btn-settings").onclick = function () { S.showSettings = true; render(); };
 document.getElementById("btn-export").onclick = exportJSON;
 document.getElementById("file-import").addEventListener("change", function (e) {
