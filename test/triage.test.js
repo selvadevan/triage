@@ -38,6 +38,9 @@ function page(opts) {
       if (opts.storage !== undefined) {
         window.localStorage.setItem('triage.v1', JSON.stringify(opts.storage));
       }
+      if (opts.ls) {
+        Object.keys(opts.ls).forEach(k => window.localStorage.setItem(k, opts.ls[k]));
+      }
       if (opts.store) window.TRIAGE_STORE = opts.store(window);
     }
   });
@@ -245,10 +248,58 @@ section('Editing');
 }
 
 /* ------------------------------------------------------------------ */
+section('Composer — collapsed by default');
+{
+  const { w, errs } = await page();
+  const toggle = w.document.getElementById('composer-toggle');
+  const box = w.document.getElementById('composer');
+  const label = w.document.getElementById('ct-label');
+
+  pass('the chip rows start collapsed', box.className.indexOf('open') < 0, box.className);
+  pass('aria-expanded starts false', toggle.getAttribute('aria-expanded') === 'false');
+  pass('the collapsed row names what is inside',
+       label.textContent === 'Thread, time, deadline, flags', label.textContent);
+
+  toggle.click();
+  pass('clicking expands it', box.className.indexOf('open') >= 0);
+  pass('aria-expanded follows', toggle.getAttribute('aria-expanded') === 'true');
+  pass('the choice is remembered', w.localStorage.getItem('triage.ui.composerOpen') === '1');
+
+  toggle.click();
+  pass('clicking again collapses it', box.className.indexOf('open') < 0);
+  pass('the collapse is remembered too',
+       w.localStorage.getItem('triage.ui.composerOpen') === '0');
+
+  // a draft stays legible while collapsed
+  type(w, 'read the paper ~2h ^tom !!');
+  pass('it stays collapsed when tokens are typed', box.className.indexOf('open') < 0);
+  pass('the collapsed row summarises the draft',
+       label.textContent.indexOf('2h') >= 0 &&
+       label.textContent.indexOf('critical') >= 0, label.textContent);
+  pass('the summary is styled as set', label.className.indexOf('set') >= 0);
+
+  w.document.getElementById('q-add').click();
+  pass('the summary resets after adding',
+       label.textContent === 'Thread, time, deadline, flags', label.textContent);
+  pass('no errors from the toggle', errs.length === 0, errs.join(' | '));
+}
+
+/* ------------------------------------------------------------------ */
+section('Composer — a remembered preference reopens it');
+{
+  const { w } = await page({ ls: { 'triage.ui.composerOpen': '1' } });
+  pass('it opens expanded when that was the last choice',
+       w.document.getElementById('composer').className.indexOf('open') >= 0);
+  pass('and aria-expanded matches',
+       w.document.getElementById('composer-toggle').getAttribute('aria-expanded') === 'true');
+}
+
+/* ------------------------------------------------------------------ */
 section('Composer — tapping instead of typing');
 {
   const { w, errs } = await page();
   const q = w.document.getElementById('q');
+  w.document.getElementById('composer-toggle').click();   // open it, as a user would
 
   pass('chips are rendered', w.document.querySelectorAll('.cchip').length === 16,
        String(w.document.querySelectorAll('.cchip').length));

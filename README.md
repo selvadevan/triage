@@ -62,6 +62,14 @@ Type the title in plain words. Tap the rest.
 ┌────────────────────────────────────────────────┐
 │ prove the convergence lemma              [Add] │
 └────────────────────────────────────────────────┘
+  ▶ Thread, time, deadline, flags
+```
+
+The chip rows stay folded away until you want them, so the common case is one
+box and one button. Click that row to open them:
+
+```
+  ▼ Thread, time, deadline, flags
 
  Thread   [ Inbox ▾ ]       Where [ Thread default ▾ ]
  Time     [15m] [30m] [45m] [1h] [ 2h ] [4h]
@@ -69,6 +77,10 @@ Type the title in plain words. Tap the rest.
  Deadline [ Hard ] [Soft] [Self-imposed]
  Flags    [Important] [Critical] [Unblocks work]  [Waiting on…]
 ```
+
+Open or closed is remembered per browser. While closed, the row reports the
+draft — `2h · due tomorrow · critical` — so a task you set up by typing stays
+legible without expanding anything.
 
 Nothing is required. Anything you skip is inherited from the thread, which is
 what keeps capture to a few seconds. The deadline row only appears once there's

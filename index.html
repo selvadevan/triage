@@ -150,7 +150,16 @@ label.icon-btn{display:inline-block;line-height:1.45}
   font-family:var(--sans);font-weight:600;color:var(--ink2);
   background:var(--surface2);border:1px solid var(--line);border-radius:3px;padding:0 4px;
 }
-.composer{margin-top:11px;display:flex;flex-direction:column;gap:6px}
+.composer-toggle{
+  display:flex;align-items:center;gap:7px;margin-top:9px;padding:2px 0;
+  background:none;border:0;font-size:12px;color:var(--ink3);text-align:left;
+}
+.composer-toggle:hover{color:var(--ink2)}
+.ct-chev{display:inline-block;font-size:9px;line-height:1}
+.composer-toggle[aria-expanded="true"] .ct-chev{transform:rotate(90deg)}
+.ct-label.set{color:var(--ink2)}
+.composer{margin-top:9px;display:none;flex-direction:column;gap:6px}
+.composer.open{display:flex}
 .crow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-height:25px}
 .crow.hide{display:none}
 .clabel{font-size:11.5px;color:var(--ink3);flex:0 0 62px}
@@ -306,6 +315,7 @@ label.icon-btn{display:inline-block;line-height:1.45}
   .row-why{font-size:11.5px}
 }
 @media (prefers-reduced-motion:no-preference){
+  .ct-chev{transition:transform .15s ease}
   .hero,.row{transition:border-color .18s ease}
   .promote{animation:promote .32s ease both}
   @keyframes promote{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
@@ -338,9 +348,14 @@ label.icon-btn{display:inline-block;line-height:1.45}
       <button class="btn btn-primary" id="q-add">Add</button>
     </div>
     <div class="compose-done" id="q-added"></div>
+    <button class="composer-toggle" id="composer-toggle" type="button"
+            aria-expanded="false" aria-controls="composer">
+      <span class="ct-chev" aria-hidden="true">▶</span>
+      <span class="ct-label" id="ct-label">Thread, time, deadline, flags</span>
+    </button>
     <div class="composer" id="composer"></div>
     <div class="compose-hint">
-      Tap what applies. Anything you skip follows the thread's defaults.
+      Anything you skip follows the thread's defaults.
       Prefer typing? <code>#thesis</code> <code>~2h</code> <code>^dec5</code>
       <code>!</code> <code>*</code> still work, and light the chips as you type.
     </div>
@@ -370,12 +385,19 @@ var MARKER_FIELD = {
 /* 45m is the default estimate, so it has to be tappable too. */
 var TIME_CHIPS = [15, 30, 45, 60, 120, 240];
 
+/* Whether the chip rows start open: a per-browser convenience that never
+   holds task data, so losing it costs nothing. Declared up here because S
+   below reads it while it is being built, and a var assigned further down
+   would still be undefined at that moment. */
+var COMPOSER_KEY = "triage.ui.composerOpen";
+
 var S = {
   tasks: [], threads: [], settings: { deepHoursPerDay: 3, usableHoursPerWeek: 30 },
   view: "today", ctx: "all", depthF: "all",
   db: null, mode: "loading", expanded: {}, editing: null, editThread: null,
   showSettings: false,
-  draft: Object.assign({}, DRAFT0), tokenFields: {}, lastAdded: null
+  draft: Object.assign({}, DRAFT0), tokenFields: {}, lastAdded: null,
+  composerOpen: loadComposerOpen()
 };
 
 var CONTEXTS = [
@@ -943,6 +965,33 @@ function importJSON(file) {
    which is why a token lights its chip up: the two are one mechanism.
 */
 
+function loadComposerOpen() {
+  try { return window.localStorage.getItem(COMPOSER_KEY) === "1"; }
+  catch (e) { return false; }
+}
+function saveComposerOpen(v) {
+  try { window.localStorage.setItem(COMPOSER_KEY, v ? "1" : "0"); }
+  catch (e) { /* private window, or storage off; the page still works */ }
+}
+
+/* What the collapsed row says, so a draft stays legible without expanding.
+   Tokens typed into the title show up here too. */
+function draftSummary() {
+  var d = S.draft, bits = [];
+  if (d.thread) bits.push(threadName(d.thread));
+  if (d.estMins) bits.push(fmtMins(d.estMins));
+  if (d.due) bits.push(fmtDue(d.due) + (d.hardness === "hard" ? ", hard" : ""));
+  if (d.context) {
+    var c = CONTEXTS.filter(function (x) { return x.id === d.context; })[0];
+    if (c) bits.push(c.label);
+  }
+  if (Number(d.importance) === 3) bits.push("critical");
+  else if (Number(d.importance) === 2) bits.push("important");
+  if (d.leverage) bits.push("unblocks work");
+  if (d.blockedBy) bits.push("waiting on " + d.blockedBy);
+  return bits;
+}
+
 function whenOptions() {
   var now = new Date();
   function plus(n) { var d = new Date(now); d.setDate(d.getDate() + n); return todayStr(d); }
@@ -1022,6 +1071,16 @@ function buildComposer() {
   var box = document.getElementById("composer");
   if (!box || composerBuilt) return;
   clear(box);
+
+  C.toggle = document.getElementById("composer-toggle");
+  C.toggleLabel = document.getElementById("ct-label");
+  if (C.toggle) {
+    C.toggle.onclick = function () {
+      S.composerOpen = !S.composerOpen;
+      saveComposerOpen(S.composerOpen);
+      paintComposer();
+    };
+  }
 
   function row(label) {
     var r = el("div", "crow");
@@ -1124,6 +1183,16 @@ function buildComposer() {
 function paintComposer() {
   if (!composerBuilt) return;
   var d = S.draft, tf = S.tokenFields || {};
+
+  /* open/closed, and what the closed row reports */
+  var box = document.getElementById("composer");
+  if (box) box.className = "composer" + (S.composerOpen ? " open" : "");
+  if (C.toggle) C.toggle.setAttribute("aria-expanded", S.composerOpen ? "true" : "false");
+  if (C.toggleLabel) {
+    var bits = draftSummary();
+    C.toggleLabel.textContent = bits.length ? bits.join(" · ") : "Thread, time, deadline, flags";
+    C.toggleLabel.className = "ct-label" + (bits.length ? " set" : "");
+  }
 
   function mark(node, on, fromToken) {
     if (!node) return;
