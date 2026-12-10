@@ -2,6 +2,10 @@
 
 A single-file task list that works out urgency instead of asking you for it.
 
+**[Live demo](https://triage-tasks.netlify.app)** — it runs entirely in your
+browser and saves to `localStorage`, so anything you type there stays on your
+machine and reaches nobody, me included.
+
 Most task apps store a priority you typed. That number is a snapshot of how you
 felt on a Tuesday, and it rots quietly — the task you marked "high" three weeks
 ago is still high, and the one you marked "low" is now overdue. Triage stores the
@@ -320,6 +324,18 @@ Loads `index.html` in jsdom and checks the parser, the scoring model's
 monotonicity, every view, the localStorage round-trip, corrupt-data recovery,
 HTML-injection safety and the custom-store hook — including that a rejected
 write reaches the user. No browser and no network.
+
+---
+
+## Hosting your own
+
+It's a static file, so anywhere that serves HTML works — GitHub Pages, Netlify,
+Cloudflare Pages, S3, or a directory on your own box.
+
+A `netlify.toml` is included: publish the repo root, no build command, and
+`index.html` marked `must-revalidate` so a deploy actually reaches people who
+already have the page open rather than sitting behind a stale cache. Connect the
+repo in Netlify and every push deploys itself.
 
 ---
 
