@@ -1,0 +1,20 @@
+# Triage is a single static HTML file: nothing to build, nothing to bundle.
+# Publishing the repo root means / serves index.html and adapters/ stays
+# fetchable for anyone wiring up their own storage.
+
+[build]
+  publish = "."
+
+# index.html carries the whole app, so it must never be served stale —
+# otherwise a deploy lands and returning visitors keep the old page.
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "SAMEORIGIN"

@@ -7,3 +7,4 @@ Thumbs.db
 .idea/
 .vscode/
 triage-*.json
+.netlify/
